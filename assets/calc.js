@@ -643,6 +643,29 @@
     };
   }
 
+  /* Salário de empregada doméstica e guia DAE do eSocial (LC 150/2015, art. 34). opts: { dependentes, vt } */
+  function salarioDomestica(salario, opts) {
+    opts = opts || {};
+    var s = num(salario);
+    var l = salarioLiquido(s, { dependentes: opts.dependentes });
+    var custoVt = num(opts.vt);
+    var descVt = r2(Math.min(custoVt, s * 0.06));
+    var vtEmpregador = r2(custoVt - descVt);
+    /* INSS patronal e seguro acidente incidem sobre o salário de contribuição, com teto (Lei 8.212, arts. 24 e 28, §5º); FGTS e 3,2% sobre a remuneração inteira. */
+    var baseCP = Math.min(s, TETO_INSS);
+    var patronal = r2(baseCP * 0.08), gilrat = r2(baseCP * 0.008), fgts = r2(s * 0.08), fundo = r2(s * 0.032);
+    var encargos = r2(patronal + gilrat + fgts + fundo);
+    var dae = r2(l.inss.total + l.irrf.imposto + encargos);
+    return {
+      bruto: l.bruto, inss: l.inss.total, irrf: l.irrf, descontoVt: descVt, vtEmpregador: vtEmpregador,
+      liquido: r2(l.liquido - descVt),
+      patronal: patronal, gilrat: gilrat, fgts: fgts, fundo: fundo, encargos: encargos, dae: dae,
+      custoMes: s ? r2(s + encargos + vtEmpregador) : 0,
+      custoMedio: s ? r2((s + s / 12 + s / 36) * (1 + 0.112) + (baseCP + baseCP / 12 + baseCP / 36) * 0.088 + vtEmpregador * 11 / 12) : 0,
+      abaixoMinimo: s > 0 && s < SALARIO_MINIMO_2026
+    };
+  }
+
   return {
     INSS_2026: INSS_2026, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
@@ -655,6 +678,6 @@
     PLR_TABELA: PLR_TABELA, impostoPLR: impostoPLR, plr: plr, SALARIO_MINIMO_2026: SALARIO_MINIMO_2026,
     inssAutonomo: inssAutonomo, horaExtraNoturna: horaExtraNoturna,
     minutos: minutos, lerJornada: lerJornada, horasTrabalhadas: horasTrabalhadas, hhmm: hhmm,
-    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica
+    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica
   };
 });

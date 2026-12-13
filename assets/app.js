@@ -163,6 +163,27 @@
       ligar(["bruto", "motivo", "admissao", "saida", "aviso", "vencidas", "adiant13", "saldofundo"], atualizar);
     },
 
+    saldomestica: function () {
+      ligar(["bruto", "dependentes", "vt"], function () {
+        var r = CalcCLT.salarioDomestica(lerNumero($("bruto").value), { dependentes: lerNumero($("dependentes").value), vt: lerNumero($("vt").value) });
+        var ir = r.irrf;
+        var rows = linha("Salário bruto", "", r.bruto, "prov") +
+          linha("INSS da empregada", "Tabela progressiva 2026, vai na guia", r.inss, "desc") +
+          linha("Imposto de renda", ir.imposto > 0 ? "Retido e pago na guia" + (ir.reducao > 0 ? " · redução Lei 15.270: " + brl(ir.reducao) : "") : ir.impostoTabela > 0 ? "Zerado pela redução da Lei 15.270" : "Isento", ir.imposto, "desc");
+        if (r.descontoVt) rows += linha("Vale-transporte", "Até 6% do salário; fora da guia", r.descontoVt, "desc");
+        rows += "<tr><td colspan=\"2\"><strong>Pago pelo empregador na guia</strong></td></tr>" +
+          linha("INSS patronal (8%)", "", r.patronal, "") + linha("Seguro contra acidentes (0,8%)", "", r.gilrat, "") +
+          linha("FGTS (8%)", "", r.fgts, "") + linha("Fundo da rescisão (3,2%)", "No lugar da multa de 40%", r.fundo, "");
+        if (r.vtEmpregador) rows += "<tr><td colspan=\"2\"><strong>Pago pelo empregador fora da guia</strong></td></tr>" + linha("Vale-transporte pago pelo empregador", "Parte acima de 6% do salário", r.vtEmpregador, "");
+        $("verbas").innerHTML = rows;
+        $("t-prov").textContent = brl(r.liquido);
+        $("t-desc").textContent = brl(r.dae);
+        $("liquido").textContent = brl(r.custoMes);
+        $("info").textContent = r.bruto ? "Custo médio por mês com 13º e 1/3 de férias: " + brl(r.custoMedio) + (r.vtEmpregador ? " (vale-transporte em 11 meses, sem o mês de férias)" : "") + "." +
+          (r.abaixoMinimo ? " Atenção: salário abaixo do mínimo de R$ 1.621,00, só permitido em jornada parcial, proporcional às horas." : "") : "Informe o salário.";
+      });
+    },
+
     ferias: function () {
       ligar(["bruto", "media", "dias", "vender", "dependentes"], function () {
         var r = CalcCLT.ferias(lerNumero($("bruto").value), {
