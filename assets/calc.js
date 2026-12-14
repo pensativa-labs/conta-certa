@@ -666,6 +666,40 @@
     };
   }
 
+  /* Média de horas extras para 13º e férias (média física, Súmula 347 do TST).
+     opts: { jornada, adicional, horas: [12 textos; vazio = fora do período], dsr, diasUteis, domingosFeriados } */
+  function mediaHorasExtras(salario, opts) {
+    opts = opts || {};
+    var s = num(salario), j = num(opts.jornada) || 220;
+    var aInf = opts.adicional == null || opts.adicional === "" ? 0.5 : Number(opts.adicional);
+    var adicionalAjustado = !(aInf >= 0.5);
+    var a = adicionalAjustado ? 0.5 : aInf; /* mínimo constitucional de 50% (CF, art. 7º, XVI) */
+    var avos = opts.avos13 == null || opts.avos13 === "" ? 12 : Math.floor(num(opts.avos13));
+    if (avos < 1 || avos > 12) return { erro: "Meses trabalhados no ano (avos do 13º) deve ser de 1 a 12." };
+    var lista = opts.horas || [], total = 0, meses = 0;
+    for (var i = 0; i < lista.length; i++) {
+      var t = lista[i] == null ? "" : String(lista[i]).trim();
+      if (t === "") continue;
+      var m = lerDuracao(t);
+      if (m == null) return { erro: "Horas do mês " + (i + 1) + " inválidas. Use 10, 10:30 ou 10,5 (uma casa decimal)." };
+      total += m; meses++;
+    }
+    if (!meses) return { erro: "Preencha as horas extras de pelo menos um mês." };
+    var horaExtra = s / j * (1 + a);
+    var mediaMin = total / meses;
+    var media = r2(mediaMin / 60 * horaExtra);
+    var du = opts.diasUteis == null ? 25 : Math.floor(num(opts.diasUteis)), df = opts.domingosFeriados == null ? 5 : Math.floor(num(opts.domingosFeriados));
+    if (opts.dsr && du < 1) return { erro: "Informe os dias úteis do mês para calcular o DSR." };
+    var dsr = opts.dsr ? r2(media / du * df) : 0;
+    var base = r2(media + dsr);
+    return {
+      meses: meses, totalMinutos: total, mediaMinutos: Math.round(mediaMin), valorHora: r2(s / j), valorHoraExtra: r2(horaExtra),
+      media: media, dsr: dsr, base: base,
+      avos13: avos, adicional: a, adicionalAjustado: adicionalAjustado,
+      reflexo13: r2(base * avos / 12), reflexoFerias: r2(base + base / 3), tercoFerias: r2(base / 3)
+    };
+  }
+
   return {
     INSS_2026: INSS_2026, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
@@ -678,6 +712,6 @@
     PLR_TABELA: PLR_TABELA, impostoPLR: impostoPLR, plr: plr, SALARIO_MINIMO_2026: SALARIO_MINIMO_2026,
     inssAutonomo: inssAutonomo, horaExtraNoturna: horaExtraNoturna,
     minutos: minutos, lerJornada: lerJornada, horasTrabalhadas: horasTrabalhadas, hhmm: hhmm,
-    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica
+    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras
   };
 });

@@ -184,6 +184,34 @@
       });
     },
 
+    mediahe: function () {
+      var ids = []; for (var i = 1; i <= 12; i++) ids.push("h" + i);
+      ligar(["bruto", "jornada", "adicional", "avos", "comdsr", "uteis", "domingos"].concat(ids), function () {
+        var dsr = $("comdsr").checked;
+        $("campo-dsr").hidden = !dsr;
+        var r = CalcCLT.mediaHorasExtras(lerNumero($("bruto").value), {
+          jornada: lerNumero($("jornada").value), adicional: $("adicional").value.trim() === "" ? "" : lerNumero($("adicional").value) / 100,
+          avos13: $("avos").value.trim() === "" ? "" : lerNumero($("avos").value),
+          horas: ids.map(function (id) { return $(id).value; }), dsr: dsr,
+          diasUteis: lerNumero($("uteis").value), domingosFeriados: lerNumero($("domingos").value)
+        });
+        if (r.erro) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + r.erro + "</td></tr>";
+          $("t-prov").textContent = "—"; $("rot-avos").textContent = ""; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+          return;
+        }
+        var hm = CalcCLT.hhmm(r.mediaMinutos);
+        var rows = linha("Média de horas extras", hm + " por mês em " + r.meses + " mês(es) × hora extra de " + brl(r.valorHoraExtra), r.media, "prov");
+        if (dsr) rows += linha("DSR sobre a média", "÷ dias úteis × domingos e feriados", r.dsr, "prov");
+        rows += linha("1/3 de férias sobre a média", "", r.tercoFerias, "prov");
+        $("verbas").innerHTML = rows;
+        $("t-prov").textContent = brl(r.reflexo13); $("rot-avos").textContent = "(" + r.avos13 + "/12)";
+        $("t-desc").textContent = brl(r.reflexoFerias);
+        $("liquido").textContent = brl(r.base);
+        $("info").textContent = "Total de " + CalcCLT.hhmm(r.totalMinutos) + " de horas extras em " + r.meses + " mês(es). No 13º entram " + r.avos13 + "/12 da média." + (r.adicionalAjustado ? " Adicional abaixo de 50% não é permitido pela Constituição: usamos 50%." : "");
+      });
+    },
+
     ferias: function () {
       ligar(["bruto", "media", "dias", "vender", "dependentes"], function () {
         var r = CalcCLT.ferias(lerNumero($("bruto").value), {
