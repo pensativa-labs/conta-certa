@@ -700,6 +700,37 @@
     };
   }
 
+  /* Salário-maternidade (Lei 8.213/1991, arts. 71 a 73). opts: { tipo: empregada|domestica|individual|especial,
+     salario, variaveis, contribuicoes: [até 12], empresaCidada } */
+  function salarioMaternidade(opts) {
+    opts = opts || {};
+    var tipo = ["empregada", "domestica", "individual", "especial"].indexOf(opts.tipo) >= 0 ? opts.tipo : "empregada";
+    var sm = SALARIO_MINIMO_2026, calculado, regra, pagador = "INSS";
+    if (tipo === "empregada") {
+      calculado = num(opts.salario) + num(opts.variaveis);
+      regra = "Remuneração integral" + (num(opts.variaveis) ? " com a média das variáveis" : "");
+      pagador = "empresa";
+    } else if (tipo === "domestica") {
+      calculado = Math.min(num(opts.salario), TETO_INSS);
+      regra = "Último salário de contribuição" + (num(opts.salario) > TETO_INSS ? ", limitado ao teto do INSS" : "");
+    } else if (tipo === "individual") {
+      var lista = (opts.contribuicoes || []).slice(0, 12), soma = 0, n = 0;
+      lista.forEach(function (v) { var x = Math.min(num(v), TETO_INSS); if (x > 0) n++; soma += x; });
+      calculado = soma / 12;
+      regra = "1/12 da soma dos 12 últimos salários de contribuição (" + n + " informado" + (n === 1 ? "" : "s") + ")";
+    } else {
+      calculado = sm; regra = "Um salário mínimo";
+    }
+    if (tipo !== "especial" && !(calculado > 0)) return { erro: tipo === "individual" ? "Informe pelo menos um salário de contribuição." : "Informe o salário." };
+    var mensal = r2(Math.max(calculado, sm));
+    var prorroga = tipo === "empregada" && !!opts.empresaCidada;
+    var total120 = r2(mensal * 4), extra = prorroga ? r2(mensal * 2) : 0;
+    return {
+      tipo: tipo, regra: regra, pagador: pagador, calculado: r2(calculado), mensal: mensal, piso: calculado < sm,
+      dias: prorroga ? 180 : 120, total120: total120, prorrogacao: extra, total: r2(total120 + extra)
+    };
+  }
+
   return {
     INSS_2026: INSS_2026, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
@@ -712,6 +743,6 @@
     PLR_TABELA: PLR_TABELA, impostoPLR: impostoPLR, plr: plr, SALARIO_MINIMO_2026: SALARIO_MINIMO_2026,
     inssAutonomo: inssAutonomo, horaExtraNoturna: horaExtraNoturna,
     minutos: minutos, lerJornada: lerJornada, horasTrabalhadas: horasTrabalhadas, hhmm: hhmm,
-    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras
+    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade
   };
 });

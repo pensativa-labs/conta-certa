@@ -212,6 +212,34 @@
       });
     },
 
+    maternidade: function () {
+      var ids = []; for (var i = 1; i <= 12; i++) ids.push("c" + i);
+      ligar(["tipo", "bruto", "variaveis", "cidada"].concat(ids), function () {
+        var tipo = $("tipo").value;
+        $("bloco-salario").hidden = !(tipo === "empregada" || tipo === "domestica");
+        $("bloco-var").hidden = tipo !== "empregada";
+        $("bloco-cidada").hidden = tipo !== "empregada";
+        $("bloco-contrib").hidden = tipo !== "individual";
+        var r = CalcCLT.salarioMaternidade({ tipo: tipo, salario: lerNumero($("bruto").value), variaveis: lerNumero($("variaveis").value),
+          contribuicoes: ids.map(function (id) { return lerNumero($(id).value); }), empresaCidada: $("cidada").checked });
+        if (r.erro) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + r.erro + "</td></tr>";
+          $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+          return;
+        }
+        var rows = linha("Valor por mês", r.regra + (r.piso ? "; elevado ao salário mínimo" : ""), r.mensal, "prov") +
+          linha("120 dias (4 meses)", "Pago " + (r.pagador === "empresa" ? "pela empresa, junto com a folha" : "pelo INSS"), r.total120, "prov");
+        if (r.prorrogacao) rows += linha("Prorrogação de 60 dias", "Empresa Cidadã, paga pela empresa", r.prorrogacao, "prov");
+        $("verbas").innerHTML = rows;
+        $("t-prov").textContent = brl(r.mensal);
+        $("t-desc").textContent = r.dias + " dias";
+        $("liquido").textContent = brl(r.total);
+        $("dica-sal").textContent = tipo === "domestica" ? "Último salário de contribuição, com horas extras" : "Salário fixo do mês";
+        $("info").textContent = r.pagador === "empresa" ? "A empresa paga e depois desconta da guia do INSS. Peça o afastamento no RH com o atestado médico ou a certidão de nascimento. Se o empregador for MEI, ou em caso de adoção, o INSS paga direto."
+          : "Pedido feito direto ao INSS, pelo app ou site Meu INSS ou pelo telefone 135.";
+      });
+    },
+
     ferias: function () {
       ligar(["bruto", "media", "dias", "vender", "dependentes"], function () {
         var r = CalcCLT.ferias(lerNumero($("bruto").value), {
