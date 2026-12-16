@@ -731,6 +731,37 @@
     };
   }
 
+  /* Desconto de faltas e atrasos (Lei 605/1949, art. 6º; CLT, arts. 58 e 130).
+     opts: { jornada, faltas, semanas, feriados, atrasos (texto h:mm), faltasPeriodo } */
+  function descontoFaltas(salario, opts) {
+    opts = opts || {};
+    var s = num(salario), j = num(opts.jornada) || 220;
+    if (!(s > 0)) return { erro: "Informe o salário." };
+    var fIn = Math.floor(num(opts.faltas)), sIn = Math.floor(num(opts.semanas)), feIn = Math.floor(num(opts.feriados));
+    var faltas = Math.min(30, fIn);
+    var semanas = faltas ? Math.max(1, Math.min(faltas, 6, sIn || 1)) : 0;
+    var feriados = faltas ? Math.min(feIn, 2 * semanas) : 0;
+    var ajustes = [];
+    if (fIn > 30) ajustes.push("faltas limitadas a 30");
+    if (faltas && sIn !== semanas) ajustes.push("semanas com falta consideradas: " + semanas);
+    if (faltas && feIn > feriados) ajustes.push("feriados limitados a " + feriados + " (2 por semana com falta)");
+    var tAtr = String(opts.atrasos == null ? "" : opts.atrasos).trim(), emMinutos = false;
+    var atrasoMin;
+    if (/^\d+$/.test(tAtr) && +tAtr > 24) { atrasoMin = +tAtr; emMinutos = true; ajustes.push(tAtr + " lido como minutos (" + hhmm(atrasoMin) + ")"); }
+    else atrasoMin = lerDuracao(tAtr);
+    if (atrasoMin == null) return { erro: "Atrasos inválidos. Use horas e minutos, como 1:30, ou 1,5." };
+    var dia = s / 30, hora = s / j;
+    var dFaltas = r2(dia * faltas), dDsr = r2(dia * semanas), dFeriados = r2(dia * feriados), dAtrasos = r2(hora * atrasoMin / 60);
+    var total = r2(Math.min(s, dFaltas + dDsr + dFeriados + dAtrasos));
+    var fp = Math.floor(num(opts.faltasPeriodo));
+    var diasFerias = fp <= 5 ? 30 : fp <= 14 ? 24 : fp <= 23 ? 18 : fp <= 32 ? 12 : 0;
+    return {
+      valorDia: r2(dia), valorHora: r2(hora), faltas: faltas, semanas: semanas, feriados: feriados, atrasoMinutos: atrasoMin,
+      descontoFaltas: dFaltas, descontoDsr: dDsr, descontoFeriados: dFeriados, descontoAtrasos: dAtrasos,
+      total: total, salarioApos: r2(s - total), diasFerias: diasFerias, ajustes: ajustes
+    };
+  }
+
   return {
     INSS_2026: INSS_2026, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
@@ -743,6 +774,6 @@
     PLR_TABELA: PLR_TABELA, impostoPLR: impostoPLR, plr: plr, SALARIO_MINIMO_2026: SALARIO_MINIMO_2026,
     inssAutonomo: inssAutonomo, horaExtraNoturna: horaExtraNoturna,
     minutos: minutos, lerJornada: lerJornada, horasTrabalhadas: horasTrabalhadas, hhmm: hhmm,
-    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade
+    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas
   };
 });

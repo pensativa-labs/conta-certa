@@ -240,6 +240,32 @@
       });
     },
 
+    faltas: function () {
+      ligar(["bruto", "jornada", "faltas", "semanas", "feriados", "atrasos", "faltasper"], function () {
+        var r = CalcCLT.descontoFaltas(lerNumero($("bruto").value), {
+          jornada: lerNumero($("jornada").value), faltas: lerNumero($("faltas").value), semanas: lerNumero($("semanas").value),
+          feriados: lerNumero($("feriados").value), atrasos: $("atrasos").value, faltasPeriodo: lerNumero($("faltasper").value)
+        });
+        if (r.erro) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + r.erro + "</td></tr>";
+          $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+          return;
+        }
+        var rows = "";
+        if (r.faltas) rows += linha("Faltas (" + r.faltas + " dia" + (r.faltas > 1 ? "s" : "") + ")", "Dia de " + brl(r.valorDia) + " (salário ÷ 30)", r.descontoFaltas, "desc") +
+          linha("DSR perdido (" + r.semanas + " semana" + (r.semanas > 1 ? "s" : "") + ")", "Um dia de descanso por semana com falta", r.descontoDsr, "desc");
+        if (r.descontoFeriados) rows += linha("Feriados perdidos (" + r.feriados + ")", "Feriados nas semanas com falta", r.descontoFeriados, "desc");
+        if (r.atrasoMinutos) rows += linha("Atrasos (" + CalcCLT.hhmm(r.atrasoMinutos) + ")", "Hora de " + brl(r.valorHora), r.descontoAtrasos, "desc");
+        $("verbas").innerHTML = rows || "<tr><td colspan=\"2\">Sem faltas nem atrasos: nada a descontar.</td></tr>";
+        $("t-prov").textContent = brl(r.total);
+        $("t-desc").textContent = brl(r.total + r.salarioApos);
+        $("liquido").textContent = brl(r.salarioApos);
+        var fp = $("faltasper").value.trim();
+        var aj = r.ajustes.length ? "Ajustes: " + r.ajustes.join("; ") + ". " : "";
+        $("info").textContent = aj + (fp === "" ? "" : r.diasFerias ? "Com " + fp + " falta(s) no período aquisitivo, você tem direito a " + r.diasFerias + " dias de férias." : "Com mais de 32 faltas no período aquisitivo, perde o direito às férias daquele período.");
+      });
+    },
+
     ferias: function () {
       ligar(["bruto", "media", "dias", "vender", "dependentes"], function () {
         var r = CalcCLT.ferias(lerNumero($("bruto").value), {
