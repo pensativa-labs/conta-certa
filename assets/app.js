@@ -266,6 +266,34 @@
       });
     },
 
+    hedomestica: function () {
+      ligar(["bruto", "jornada", "extras", "domingos", "noturnas", "viagem", "comdsr", "uteis", "domfer"], function () {
+        var dsr = $("comdsr").checked;
+        $("campo-dsr").hidden = !dsr;
+        var r = CalcCLT.horasExtrasDomestica(lerNumero($("bruto").value), {
+          jornada: lerNumero($("jornada").value), extras: $("extras").value, domingos: $("domingos").value,
+          noturnas: $("noturnas").value, viagem: $("viagem").value, dsr: dsr,
+          diasUteis: lerNumero($("uteis").value), domingosFeriados: lerNumero($("domfer").value)
+        });
+        if (r.erro) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + r.erro + "</td></tr>";
+          $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+          return;
+        }
+        var m = r.minutos, h = CalcCLT.hhmm, rows = "";
+        if (m.extras) rows += linha("Horas extras (" + h(m.extras) + ")", "Hora × 1,5", r.extras, "prov");
+        if (m.domingos) rows += linha("Domingos e feriados (" + h(m.domingos) + ")", "Hora × 2, sem folga compensatória", r.domingos, "prov");
+        if (m.noturnas) rows += linha("Adicional noturno (" + h(m.noturnas) + " de relógio)", String(r.horasNoturnas).replace(".", ",") + " horas noturnas × 20% da hora", r.noturno, "prov");
+        if (m.viagem) rows += linha("Acréscimo de viagem (" + h(m.viagem) + ")", "25% da hora", r.viagem, "prov");
+        if (r.dsr) rows += linha("DSR", "Extras, noturno e viagem ÷ dias úteis × domingos e feriados", r.dsr, "prov");
+        $("verbas").innerHTML = rows || "<tr><td colspan=\"2\">Informe as horas do mês.</td></tr>";
+        $("t-prov").textContent = brl(r.valorHora);
+        $("t-desc").textContent = brl(r.variaveis);
+        $("liquido").textContent = brl(r.total);
+        $("info").textContent = (r.jornadaLimitada ? "Jornada limitada a 220 horas por mês. " : "") + (r.acima40 ? "Mais de 40 horas extras no mês: com banco de horas, as 40 primeiras (descontadas as horas não trabalhadas) têm de ser pagas e só o excedente pode ser compensado (LC 150, art. 2º, §5º)." : "");
+      });
+    },
+
     ferias: function () {
       ligar(["bruto", "media", "dias", "vender", "dependentes"], function () {
         var r = CalcCLT.ferias(lerNumero($("bruto").value), {

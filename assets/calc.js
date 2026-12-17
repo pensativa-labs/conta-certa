@@ -762,6 +762,35 @@
     };
   }
 
+  /* Horas extras de empregada doméstica (LC 150/2015, arts. 2º, 11 e 14).
+     opts: { jornada, extras, domingos, noturnas, viagem (textos h:mm), dsr, diasUteis, domingosFeriados } */
+  function horasExtrasDomestica(salario, opts) {
+    opts = opts || {};
+    var s = num(salario);
+    if (!(s > 0)) return { erro: "Informe o salário." };
+    var jIn = num(opts.jornada) || 220;
+    if (jIn < 20) return { erro: "Jornada mensal muito baixa. Use horas semanais × 5 (ex.: 30 h por semana = 150)." };
+    var j = Math.min(220, jIn);
+    var campos = { extras: "horas extras", domingos: "domingos e feriados", noturnas: "horas noturnas", viagem: "horas de viagem" }, m = {};
+    for (var k in campos) { m[k] = lerDuracao(opts[k]); if (m[k] == null) return { erro: "Valor inválido em " + campos[k] + ". Use 10, 10:30 ou 10,5." }; }
+    var hora = s / j;
+    var vExtras = r2(hora * 1.5 * m.extras / 60), vDom = r2(hora * 2 * m.domingos / 60);
+    var horasNot = m.noturnas / 52.5;
+    /* Viagem: só o adicional de 25% sobre as horas trabalhadas na viagem (art. 11, §2º); as extras da viagem vão no campo de extras. */
+    var vNot = r2(hora * 0.2 * horasNot), vViagem = r2(hora * 0.25 * m.viagem / 60);
+    var variaveis = r2(vExtras + vDom + vNot + vViagem);
+    var du = opts.diasUteis == null ? 25 : Math.floor(num(opts.diasUteis)), df = opts.domingosFeriados == null ? 5 : Math.floor(num(opts.domingosFeriados));
+    /* A dobra de domingos e feriados já paga o descanso trabalhado: fica fora da base do DSR. */
+    var baseDsr = r2(vExtras + vNot + vViagem);
+    if (opts.dsr && baseDsr > 0 && (du < 1 || df < 1 || du + df > 31)) return { erro: "Para o DSR, informe dias úteis e domingos e feriados do mês (somando até 31)." };
+    var dsr = opts.dsr ? r2(baseDsr / du * df) : 0;
+    return {
+      valorHora: r2(hora), jornada: j, minutos: m, horasNoturnas: r2(horasNot),
+      extras: vExtras, domingos: vDom, noturno: vNot, viagem: vViagem, variaveis: variaveis, dsr: dsr,
+      total: r2(variaveis + dsr), acima40: m.extras > 40 * 60, jornadaLimitada: jIn > 220
+    };
+  }
+
   return {
     INSS_2026: INSS_2026, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
@@ -774,6 +803,6 @@
     PLR_TABELA: PLR_TABELA, impostoPLR: impostoPLR, plr: plr, SALARIO_MINIMO_2026: SALARIO_MINIMO_2026,
     inssAutonomo: inssAutonomo, horaExtraNoturna: horaExtraNoturna,
     minutos: minutos, lerJornada: lerJornada, horasTrabalhadas: horasTrabalhadas, hhmm: hhmm,
-    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas
+    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas, horasExtrasDomestica: horasExtrasDomestica
   };
 });
