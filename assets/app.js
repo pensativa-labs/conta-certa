@@ -294,6 +294,28 @@
       });
     },
 
+    sobreaviso: function () {
+      ligar(["bruto", "jornada", "adicional", "sob", "pro", "acio"], function () {
+        var r = CalcCLT.sobreaviso(lerNumero($("bruto").value), { jornada: lerNumero($("jornada").value),
+          adicional: $("adicional").value.trim() === "" ? "" : lerNumero($("adicional").value) / 100,
+          sobreaviso: $("sob").value, prontidao: $("pro").value, acionado: $("acio").value });
+        if (r.erro) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + r.erro + "</td></tr>";
+          $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+          return;
+        }
+        var m = r.minutos, h = CalcCLT.hhmm, rows = "";
+        if (m.sobreaviso) rows += linha("Sobreaviso (" + h(m.sobreaviso) + ")", "1/3 da hora normal", r.sobreaviso, "prov");
+        if (m.prontidao) rows += linha("Prontidão (" + h(m.prontidao) + ")", "2/3 da hora normal", r.prontidao, "prov");
+        if (m.acionado) rows += linha("Horas trabalhadas no chamado (" + h(m.acionado) + ")", "Hora × " + String(1 + r.adicional).replace(".", ","), r.acionado, "prov");
+        $("verbas").innerHTML = rows || "<tr><td colspan=\"2\">Informe as horas do mês.</td></tr>";
+        $("t-prov").textContent = brl(r.valorHora);
+        $("t-desc").textContent = pct(r.adicional);
+        $("liquido").textContent = brl(r.total);
+        $("info").textContent = r.adicionalAjustado ? "Adicional abaixo de 50% não é permitido pela Constituição: usamos 50%." : "";
+      });
+    },
+
     ferias: function () {
       ligar(["bruto", "media", "dias", "vender", "dependentes"], function () {
         var r = CalcCLT.ferias(lerNumero($("bruto").value), {

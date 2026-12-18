@@ -791,6 +791,25 @@
     };
   }
 
+  /* Sobreaviso e prontidão (CLT, art. 244, §§2º e 3º; Súmula 428 do TST).
+     opts: { jornada, adicional, sobreaviso, prontidao, acionado (textos h:mm) } */
+  function sobreaviso(salario, opts) {
+    opts = opts || {};
+    var s = num(salario);
+    if (!(s > 0)) return { erro: "Informe o salário." };
+    var j = num(opts.jornada) || 220;
+    if (j < 20 || j > 220) return { erro: "Jornada mensal deve ficar entre 20 e 220 horas (horas semanais × 5)." };
+    var aIn = opts.adicional == null || opts.adicional === "" ? 0.5 : Number(opts.adicional);
+    var ajustado = !(aIn >= 0.5), a = ajustado ? 0.5 : aIn;
+    var nomes = { sobreaviso: "horas de sobreaviso", prontidao: "horas de prontidão", acionado: "horas acionadas" }, m = {};
+    for (var k in nomes) { m[k] = lerDuracao(opts[k]); if (m[k] == null) return { erro: "Valor inválido em " + nomes[k] + ". Use 10, 10:30 ou 10,5." }; }
+    if (m.sobreaviso + m.prontidao + m.acionado > 744 * 60) return { erro: "A soma das horas passa das 744 horas de um mês." };
+    var hora = s / j;
+    var vSob = r2(hora / 3 * m.sobreaviso / 60), vPro = r2(hora * 2 / 3 * m.prontidao / 60), vAc = r2(hora * (1 + a) * m.acionado / 60);
+    return { valorHora: r2(hora), minutos: m, adicional: a, adicionalAjustado: ajustado,
+      sobreaviso: vSob, prontidao: vPro, acionado: vAc, total: r2(vSob + vPro + vAc) };
+  }
+
   return {
     INSS_2026: INSS_2026, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
@@ -803,6 +822,6 @@
     PLR_TABELA: PLR_TABELA, impostoPLR: impostoPLR, plr: plr, SALARIO_MINIMO_2026: SALARIO_MINIMO_2026,
     inssAutonomo: inssAutonomo, horaExtraNoturna: horaExtraNoturna,
     minutos: minutos, lerJornada: lerJornada, horasTrabalhadas: horasTrabalhadas, hhmm: hhmm,
-    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas, horasExtrasDomestica: horasExtrasDomestica
+    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas, horasExtrasDomestica: horasExtrasDomestica, sobreaviso: sobreaviso
   };
 });
