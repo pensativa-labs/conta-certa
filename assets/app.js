@@ -316,6 +316,29 @@
       });
     },
 
+    escala: function () {
+      ligar(["ref", "mes", "turno", "intnot", "bruto", "divisor", "adnot", "extras"], function () {
+        $("campo-int").hidden = $("turno").value !== "noturno";
+        var r = CalcCLT.escala12x36(lerNumero($("bruto").value), { referencia: $("ref").value, mes: $("mes").value, turno: $("turno").value,
+          divisor: $("divisor").value.trim() === "" ? "" : lerNumero($("divisor").value),
+          adicionalNoturno: $("adnot").value.trim() === "" ? "" : lerNumero($("adnot").value) / 100, extras: $("extras").value,
+          intervaloNoturno: $("intnot").checked });
+        if (r.erro) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + r.erro + "</td></tr>";
+          $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+          return;
+        }
+        var hn = String(r.horasNoturnas).replace(".", ","), rows = "";
+        if (r.noturno) rows += linha("Adicional noturno (" + hn + " h noturnas)", pct(r.adicionalNoturno) + " da hora de " + brl(r.valorHora) + " (salário ÷ " + r.divisor + ")", r.valorNoturno, "prov");
+        if (r.extrasMinutos) rows += linha("Horas extras (" + CalcCLT.hhmm(r.extrasMinutos) + ")", "Hora de " + brl(r.valorHora) + " × 1,5" + (r.noturno ? "; feitas à noite, têm também o adicional noturno" : ""), r.valorExtras, "prov");
+        $("verbas").innerHTML = rows || "<tr><td colspan=\"2\">Turno diurno sem horas extras: nada a somar ao salário. Hora normal de " + brl(r.valorHora) + ".</td></tr>";
+        $("t-prov").textContent = String(r.plantoes);
+        $("t-desc").textContent = r.horas + " h";
+        $("liquido").textContent = brl(r.total);
+        $("info").textContent = "Dias de início dos plantões: " + r.dias.join(", ") + "." + (r.adicionalAjustado ? " Adicional noturno abaixo de 20% não é permitido: usamos 20%." : "");
+      });
+    },
+
     ferias: function () {
       ligar(["bruto", "media", "dias", "vender", "dependentes"], function () {
         var r = CalcCLT.ferias(lerNumero($("bruto").value), {

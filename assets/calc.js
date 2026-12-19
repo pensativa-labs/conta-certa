@@ -810,6 +810,41 @@
       sobreaviso: vSob, prontidao: vPro, acionado: vAc, total: r2(vSob + vPro + vAc) };
   }
 
+  /* Escala 12x36 (CLT, art. 59-A). opts: { referencia (data de um plantão), mes ("AAAA-MM"), turno: diurno|noturno,
+     divisor, adicionalNoturno, extras (texto h:mm) } */
+  function escala12x36(salario, opts) {
+    opts = opts || {};
+    var s = num(salario);
+    if (!(s > 0)) return { erro: "Informe o salário." };
+    var ref = data(opts.referencia);
+    if (!ref) return { erro: "Informe a data de um plantão da escala." };
+    var tm = String(opts.mes || "").trim(), mm = /^(\d{4})-(\d{1,2})$/.exec(tm), mb = /^(\d{1,2})\/(\d{4})$/.exec(tm);
+    if (mb) mm = [tm, mb[2], mb[1]];
+    if (!mm || +mm[1] < 1900 || +mm[2] < 1 || +mm[2] > 12) return { erro: "Informe o mês como AAAA-MM ou MM/AAAA (ex.: 01/2027)." };
+    var div = opts.divisor == null || opts.divisor === "" ? 220 : num(opts.divisor);
+    if (div < 100 || div > 220) return { erro: "O divisor deve ficar entre 100 e 220." };
+    var aIn = opts.adicionalNoturno == null || opts.adicionalNoturno === "" ? 0.2 : Number(opts.adicionalNoturno);
+    if (aIn > 1) return { erro: "Adicional noturno acima de 100%: confira o percentual." };
+    var ajustado = !(aIn >= 0.2), aNot = ajustado ? 0.2 : aIn;
+    var ex = lerDuracao(opts.extras);
+    if (ex == null) return { erro: "Horas extras inválidas. Use 2, 2:30 ou 2,5." };
+    if (ex > 744 * 60) return { erro: "Horas extras acima das 744 horas de um mês." };
+    var ano = +mm[1], mes = +mm[2] - 1, dias = [];
+    var ultimo = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
+    for (var d = 1; d <= ultimo; d++) {
+      var dif = Math.round((Date.UTC(ano, mes, d) - ref.getTime()) / DIA);
+      if (((dif % 2) + 2) % 2 === 0) dias.push(d);
+    }
+    var hora = s / div, noturno = opts.turno === "noturno";
+    /* 22h–5h = 7 h de relógio = 8 h noturnas; com 1 h de intervalo usufruído dentro desse período, 6 h = 6,857 h noturnas. */
+    var notPorPlantao = opts.intervaloNoturno ? 6 * 60 / 52.5 : 8;
+    var vNot = noturno ? r2(hora * aNot * notPorPlantao * dias.length) : 0;
+    var vEx = r2(hora * 1.5 * ex / 60);
+    return { dias: dias, plantoes: dias.length, horas: dias.length * 12, valorHora: r2(hora), divisor: div,
+      noturno: noturno, horasNoturnas: noturno ? r2(dias.length * notPorPlantao) : 0, noturnasPorPlantao: r2(notPorPlantao), adicionalNoturno: aNot, adicionalAjustado: ajustado,
+      valorNoturno: vNot, extrasMinutos: ex, valorExtras: vEx, total: r2(vNot + vEx) };
+  }
+
   return {
     INSS_2026: INSS_2026, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
@@ -822,6 +857,6 @@
     PLR_TABELA: PLR_TABELA, impostoPLR: impostoPLR, plr: plr, SALARIO_MINIMO_2026: SALARIO_MINIMO_2026,
     inssAutonomo: inssAutonomo, horaExtraNoturna: horaExtraNoturna,
     minutos: minutos, lerJornada: lerJornada, horasTrabalhadas: horasTrabalhadas, hhmm: hhmm,
-    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas, horasExtrasDomestica: horasExtrasDomestica, sobreaviso: sobreaviso
+    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas, horasExtrasDomestica: horasExtrasDomestica, sobreaviso: sobreaviso, escala12x36: escala12x36
   };
 });
