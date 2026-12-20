@@ -845,6 +845,29 @@
       valorNoturno: vNot, extrasMinutos: ex, valorExtras: vEx, total: r2(vNot + vEx) };
   }
 
+  /* Intervalo intrajornada não concedido (CLT, art. 71, §4º, após a Lei 13.467/2017).
+     opts: { jornada, adicional, jornadaDiaria (h:mm), intervalo (min), dias, reducaoColetiva } */
+  function intervaloIntrajornada(salario, opts) {
+    opts = opts || {};
+    var s = num(salario);
+    if (!(s > 0)) return { erro: "Informe o salário." };
+    var j = num(opts.jornada) || 220;
+    if (j < 20 || j > 220) return { erro: "Jornada mensal deve ficar entre 20 e 220 horas." };
+    var aIn = opts.adicional == null || opts.adicional === "" ? 0.5 : Number(opts.adicional);
+    var ajustado = !(aIn >= 0.5), a = ajustado ? 0.5 : aIn;
+    var jd = lerDuracao(opts.jornadaDiaria);
+    if (jd == null || jd < 1 || jd > 16 * 60) return { erro: "Informe a jornada do dia, como 8:00 (até 16 horas)." };
+    if (Number(opts.intervalo) < 0) return { erro: "O intervalo não pode ser negativo." };
+    var tirou = Math.floor(num(opts.intervalo));
+    var diasIn = Math.floor(num(opts.dias)), dias = Math.min(31, diasIn);
+    var minimo = jd > 6 * 60 ? (opts.reducaoColetiva ? 30 : 60) : jd > 4 * 60 ? 15 : 0;
+    var suprimido = Math.max(0, minimo - tirou);
+    if (suprimido && !dias) return { erro: "Informe os dias do mês com intervalo reduzido." };
+    var horas = suprimido * dias / 60, hora = s / j;
+    return { minimo: minimo, suprimido: suprimido, dias: dias, minutosMes: suprimido * dias, valorHora: r2(hora),
+      adicional: a, adicionalAjustado: ajustado, diasLimitados: diasIn > 31, valor: r2(hora * (1 + a) * horas) };
+  }
+
   return {
     INSS_2026: INSS_2026, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
@@ -857,6 +880,6 @@
     PLR_TABELA: PLR_TABELA, impostoPLR: impostoPLR, plr: plr, SALARIO_MINIMO_2026: SALARIO_MINIMO_2026,
     inssAutonomo: inssAutonomo, horaExtraNoturna: horaExtraNoturna,
     minutos: minutos, lerJornada: lerJornada, horasTrabalhadas: horasTrabalhadas, hhmm: hhmm,
-    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas, horasExtrasDomestica: horasExtrasDomestica, sobreaviso: sobreaviso, escala12x36: escala12x36
+    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas, horasExtrasDomestica: horasExtrasDomestica, sobreaviso: sobreaviso, escala12x36: escala12x36, intervaloIntrajornada: intervaloIntrajornada
   };
 });

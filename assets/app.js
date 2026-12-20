@@ -339,6 +339,25 @@
       });
     },
 
+    intervalo: function () {
+      ligar(["bruto", "jornada", "adicional", "jdia", "tirou", "dias", "reducao"], function () {
+        var r = CalcCLT.intervaloIntrajornada(lerNumero($("bruto").value), { jornada: lerNumero($("jornada").value),
+          adicional: $("adicional").value.trim() === "" ? "" : lerNumero($("adicional").value) / 100,
+          jornadaDiaria: $("jdia").value, intervalo: lerNumero($("tirou").value), dias: lerNumero($("dias").value), reducaoColetiva: $("reducao").checked });
+        if (r.erro) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + r.erro + "</td></tr>";
+          $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+          return;
+        }
+        $("verbas").innerHTML = r.minutosMes ? linha("Intervalo suprimido (" + CalcCLT.hhmm(r.minutosMes) + " no mês)", r.suprimido + " min × " + r.dias + " dia(s) × hora de " + brl(r.valorHora) + " + " + pct(r.adicional), r.valor, "prov")
+          : "<tr><td colspan=\"2\">" + (r.minimo ? "Intervalo mínimo cumprido: nada a receber." : "Até 4 horas por dia não há intervalo obrigatório.") + "</td></tr>";
+        $("t-prov").textContent = r.minimo ? r.minimo + " min" : "não há";
+        $("t-desc").textContent = r.suprimido + " min";
+        $("liquido").textContent = brl(r.valor);
+        $("info").textContent = (r.adicionalAjustado ? "Adicional abaixo de 50% não é permitido: usamos 50%. " : "") + (r.diasLimitados ? "Dias limitados a 31." : "");
+      });
+    },
+
     ferias: function () {
       ligar(["bruto", "media", "dias", "vender", "dependentes"], function () {
         var r = CalcCLT.ferias(lerNumero($("bruto").value), {
