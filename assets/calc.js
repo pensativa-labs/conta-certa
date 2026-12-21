@@ -868,6 +868,32 @@
       adicional: a, adicionalAjustado: ajustado, diasLimitados: diasIn > 31, valor: r2(hora * (1 + a) * horas) };
   }
 
+  /* Intervalo entre jornadas (CLT, art. 66; Súmula 110 e OJ 355 da SBDI-1 do TST).
+     opts: { jornada, adicional, saida ("HH:MM"), entrada ("HH:MM"), diasFolga (dias inteiros sem trabalho no meio), vezes } */
+  function intervaloInterjornada(salario, opts) {
+    opts = opts || {};
+    var s = num(salario);
+    if (!(s > 0)) return { erro: "Informe o salário." };
+    var j = num(opts.jornada) || 220;
+    if (j < 20 || j > 220) return { erro: "Jornada mensal deve ficar entre 20 e 220 horas." };
+    var aIn = opts.adicional == null || opts.adicional === "" ? 0.5 : Number(opts.adicional);
+    var ajustado = !(aIn >= 0.5), a = ajustado ? 0.5 : aIn;
+    var sa = minutos(opts.saida), en = minutos(opts.entrada);
+    if (sa == null || en == null) return { erro: "Informe os horários de saída e de entrada, como 23:00 e 07:00." };
+    var vezes = Number(opts.vezes);
+    if (!(vezes >= 1 && vezes <= 31 && vezes === Math.floor(vezes))) return { erro: "Informe quantas vezes no mês, um número inteiro de 1 a 31." };
+    var folgas = Number(opts.diasFolga || 0);
+    if (!(folgas >= 0 && folgas <= 10 && folgas === Math.floor(folgas))) return { erro: "Dias de folga entre as jornadas: um número inteiro de 0 a 10." };
+    /* Próxima entrada depois da saída (até 24 h), mais 24 h se houver a folga semanal no meio. */
+    var descanso = (((en - sa) % 1440) + 1440) % 1440 || 1440;
+    descanso += folgas * 1440;
+    var minimo = (folgas ? 35 : 11) * 60;
+    var falta = Math.max(0, minimo - descanso);
+    var hora = s / j;
+    return { descanso: descanso, minimo: minimo, falta: falta, vezes: vezes, faltaMes: falta * vezes, valorHora: r2(hora),
+      adicional: a, adicionalAjustado: ajustado, valor: r2(hora * (1 + a) * falta * vezes / 60) };
+  }
+
   return {
     INSS_2026: INSS_2026, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
@@ -880,6 +906,6 @@
     PLR_TABELA: PLR_TABELA, impostoPLR: impostoPLR, plr: plr, SALARIO_MINIMO_2026: SALARIO_MINIMO_2026,
     inssAutonomo: inssAutonomo, horaExtraNoturna: horaExtraNoturna,
     minutos: minutos, lerJornada: lerJornada, horasTrabalhadas: horasTrabalhadas, hhmm: hhmm,
-    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas, horasExtrasDomestica: horasExtrasDomestica, sobreaviso: sobreaviso, escala12x36: escala12x36, intervaloIntrajornada: intervaloIntrajornada
+    custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas, horasExtrasDomestica: horasExtrasDomestica, sobreaviso: sobreaviso, escala12x36: escala12x36, intervaloIntrajornada: intervaloIntrajornada, intervaloInterjornada: intervaloInterjornada
   };
 });

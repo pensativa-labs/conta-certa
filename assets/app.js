@@ -358,6 +358,26 @@
       });
     },
 
+    interjornada: function () {
+      ligar(["bruto", "jornada", "adicional", "saida", "entrada", "folgas", "vezes"], function () {
+        var r = CalcCLT.intervaloInterjornada(lerNumero($("bruto").value), { jornada: lerNumero($("jornada").value),
+          adicional: $("adicional").value.trim() === "" ? "" : lerNumero($("adicional").value) / 100,
+          saida: $("saida").value, entrada: $("entrada").value, diasFolga: lerNumero($("folgas").value), vezes: lerNumero($("vezes").value) });
+        if (r.erro) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + r.erro + "</td></tr>";
+          $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+          return;
+        }
+        var h = function (m) { var hh = Math.floor(m / 60), mi = m % 60; return (hh ? hh + " h" : "") + (hh && mi ? " " : "") + (mi ? mi + " min" : "") || "0 h"; };
+        $("verbas").innerHTML = r.falta ? linha("Descanso que faltou (" + h(r.faltaMes) + " no mês)", h(r.falta) + " × " + r.vezes + " vez(es) × hora de " + brl(r.valorHora) + " + " + pct(r.adicional), r.valor, "prov")
+          : "<tr><td colspan=\"2\">Descanso mínimo de " + h(r.minimo) + " cumprido: nada a receber.</td></tr>";
+        $("t-prov").textContent = h(r.descanso);
+        $("t-desc").textContent = h(r.falta);
+        $("liquido").textContent = brl(r.valor);
+        $("info").textContent = "Mínimo exigido: " + h(r.minimo) + " de descanso." + (r.adicionalAjustado ? " Adicional abaixo de 50% não é permitido: usamos 50%." : "");
+      });
+    },
+
     ferias: function () {
       ligar(["bruto", "media", "dias", "vender", "dependentes"], function () {
         var r = CalcCLT.ferias(lerNumero($("bruto").value), {
