@@ -358,6 +358,34 @@
       });
     },
 
+    transferencia: function () {
+      ligar(["bruto", "outras", "tipo", "domicilio", "pct", "meses"], function () {
+        var r = CalcCLT.adicionalTransferencia(lerNumero($("bruto").value), { outras: lerNumero($("outras").value),
+          percentual: !/\d/.test($("pct").value) ? "" : lerNumero($("pct").value) / 100,
+          tipo: $("tipo").value, mudaDomicilio: $("domicilio").value === "sim", meses: $("meses").value });
+        if (r.erro) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + r.erro + "</td></tr>";
+          $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+          return;
+        }
+        $("t-prov").textContent = brl(r.mensal);
+        $("t-desc").textContent = String(r.meses);
+        $("liquido").textContent = brl(r.total);
+        if (r.semDireito) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + (r.semDireito === "definitiva"
+            ? "Transferência definitiva não dá direito ao adicional. A empresa paga só as despesas da mudança (CLT, art. 470)."
+            : "Sem mudança de casa não há adicional de transferência (CLT, art. 469).") + "</td></tr>";
+          $("info").textContent = "";
+          return;
+        }
+        $("verbas").innerHTML = linha("Adicional no período", brl(r.mensal) + " × " + r.meses + (r.meses === 1 ? " mês" : " meses"), r.periodo, "prov")
+          + linha("Reflexo no 13º", "1/12 por mês", r.reflexo13, "prov")
+          + linha("Reflexo nas férias + 1/3", "1/12 por mês, mais 1/3", r.reflexoFerias, "prov")
+          + linha("FGTS (8%, depositado na conta)", "Fora do total", r.fgts, "");
+        $("info").textContent = r.percentualAjustado ? "A CLT garante no mínimo 25%: usamos 25%." : "";
+      });
+    },
+
     interjornada: function () {
       ligar(["bruto", "jornada", "adicional", "saida", "entrada", "folgas", "vezes"], function () {
         var r = CalcCLT.intervaloInterjornada(lerNumero($("bruto").value), { jornada: lerNumero($("jornada").value),

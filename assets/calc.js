@@ -894,8 +894,32 @@
       adicional: a, adicionalAjustado: ajustado, valor: r2(hora * (1 + a) * falta * vezes / 60) };
   }
 
+  /* Adicional de transferência (CLT, art. 469, §3º; OJ 113 da SBDI-1). opts: { outras, percentual (fração),
+     tipo: provisoria|definitiva, mudaDomicilio (bool), meses } */
+  function adicionalTransferencia(salario, opts) {
+    opts = opts || {};
+    var s = num(salario);
+    if (!(s > 0)) return { erro: "Informe o salário." };
+    var outras = num(opts.outras);
+    var mStr = opts.meses == null ? "" : String(opts.meses).trim();
+    if (!/^\d+$/.test(mStr) || +mStr < 1 || +mStr > 120) return { erro: "Informe os meses transferido como número inteiro de 1 a 120." };
+    var meses = +mStr;
+    var pIn = opts.percentual == null || opts.percentual === "" || isNaN(Number(opts.percentual)) ? 0.25 : Number(opts.percentual);
+    if (pIn > 1) return { erro: "O percentual deve ficar entre 25% e 100%." };
+    var ajustado = !(pIn >= 0.25), p = ajustado ? 0.25 : pIn;
+    var base = r2(s + outras), semDireito = null;
+    if (opts.tipo === "definitiva") semDireito = "definitiva";
+    else if (opts.mudaDomicilio === false) semDireito = "domicilio";
+    if (semDireito) return { base: base, percentual: p, percentualAjustado: false, meses: meses, semDireito: semDireito,
+      mensal: 0, periodo: 0, reflexo13: 0, reflexoFerias: 0, fgts: 0, total: 0 };
+    var mensal = r2(base * p), periodo = r2(mensal * meses), d13 = r2(mensal * meses / 12),
+      fer = r2(mensal * meses / 12 * 4 / 3), fgts = r2((periodo + d13 + fer) * 0.08);
+    return { base: base, percentual: p, percentualAjustado: ajustado, meses: meses, semDireito: null,
+      mensal: mensal, periodo: periodo, reflexo13: d13, reflexoFerias: fer, fgts: fgts, total: r2(periodo + d13 + fer) };
+  }
+
   return {
-    INSS_2026: INSS_2026, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
+    INSS_2026: INSS_2026, adicionalTransferencia: adicionalTransferencia, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
     lerNumero: lerNumero, inss: inss, irrf: irrf, impostoTabela: impostoTabela, reducao: reducao,
     salarioLiquido: salarioLiquido, ganhoIsencao: ganhoIsencao, horasExtras: horasExtras,
