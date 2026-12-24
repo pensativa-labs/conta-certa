@@ -72,7 +72,7 @@
         var adic = sel === "outro" ? lerNumero($("outro").value) / 100 : parseFloat(sel);
         var r = CalcCLT.horasExtras(lerNumero($("bruto").value), lerNumero($("jornada").value), lerNumero($("qtd").value), adic);
         $("verbas").innerHTML =
-          linha("Valor da hora normal", "Salário ÷ " + (lerNumero($("jornada").value) || 220) + " h", r.valorHora, "prov") +
+          linha("Valor da hora normal", "Salário ÷ " + (lerNumero($("jornada").value) || 210) + " h", r.valorHora, "prov") +
           linha("Valor da hora extra", "Hora normal + " + pct(adic), r.valorHoraExtra, "prov") +
           "<tr><td>Horas extras no mês</td><td class=\"v\">" + (r.quantidade || 0).toLocaleString("pt-BR") + " h</td></tr>";
         $("liquido").textContent = brl(r.total);
@@ -290,7 +290,7 @@
         $("t-prov").textContent = brl(r.valorHora);
         $("t-desc").textContent = brl(r.variaveis);
         $("liquido").textContent = brl(r.total);
-        $("info").textContent = (r.jornadaLimitada ? "Jornada limitada a 220 horas por mês. " : "") + (r.acima40 ? "Mais de 40 horas extras no mês: com banco de horas, as 40 primeiras (descontadas as horas não trabalhadas) têm de ser pagas e só o excedente pode ser compensado (LC 150, art. 2º, §5º)." : "");
+        $("info").textContent = (r.jornadaLimitada ? "Jornada limitada a 220 horas por mês (o máximo até 15/12/2026; desde 16/12/2026 o padrão é 210). " : "") + (r.acima40 ? "Mais de 40 horas extras no mês: com banco de horas, as 40 primeiras (descontadas as horas não trabalhadas) têm de ser pagas e só o excedente pode ser compensado (LC 150, art. 2º, §5º)." : "");
       });
     },
 
@@ -481,7 +481,7 @@
         var r = CalcCLT.adicionalNoturno(lerNumero($("bruto").value), lerNumero($("jornada").value), lerNumero($("horasnot").value), tipo === "urbano" ? "urbano" : "rural");
         var fmtH = function (h) { return (h || 0).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " h"; };
         $("verbas").innerHTML =
-          linha("Valor da hora normal", "Salário ÷ " + (lerNumero($("jornada").value) || 220) + " h", r.valorHora, "prov") +
+          linha("Valor da hora normal", "Salário ÷ " + (lerNumero($("jornada").value) || 210) + " h", r.valorHora, "prov") +
           "<tr><td>Horas noturnas consideradas<small>" + (tipo === "urbano" ? fmtH(r.horasRelogio) + " no relógio × 60 ÷ 52,5 (hora noturna reduzida)" : "Sem hora reduzida no trabalho rural") + "</small></td><td class=\"v\">" + fmtH(r.horasNoturnas) + "</td></tr>" +
           linha("Adicional por hora (" + pct(r.percentual) + ")", "", r.adicionalHora, "prov") +
           linha("Horas noturnas com adicional", "Hora normal + " + pct(r.percentual) + ", vezes as horas consideradas", r.valorHorasComAdicional, "prov");
@@ -605,7 +605,7 @@
         $("rotulo-valor").textContent = modo === "hora" ? "Valor da hora" : "Salário bruto mensal";
         $("rotulo-final").textContent = modo === "hora" ? "Salário mensal (média)" : "Salário por hora";
         var r = CalcCLT.salarioPorHora(lerNumero($("bruto").value), lerNumero($("semana").value), modo);
-        var rows = (modo === "hora" ? linha("Salário mensal (média)", "Hora × " + r.divisor + ", já com o descanso semanal; muda conforme domingos, feriados e faltas", r.salario, "prov")
+        var rows = (modo === "hora" ? linha("Salário mensal (média)", "Hora × " + r.divisor + ", já com o descanso semanal; muda conforme domingos, feriados e faltas. Com a jornada menor desde 16/12/2026, a hora do horista deve subir para o salário do mês não cair (EC 141/2026, art. 2º)", r.salario, "prov")
             : linha("Hora bruta", "Salário ÷ " + r.divisor, r.hora, "prov")) +
           linha("Hora líquida (média)", "Após INSS e IR: líquido de " + brl(r.liquido) + " ÷ " + r.divisor + "; horas extras têm desconto maior", r.horaLiquida, "prov") +
           linha("Valor do dia", "Salário ÷ 30", r.dia, "prov") +
@@ -615,9 +615,9 @@
         $("t-prov").textContent = r.divisor.toLocaleString("pt-BR") + " h/mês";
         $("t-desc").textContent = brl(r.horaLiquida);
         $("liquido").textContent = brl(modo === "hora" ? r.salario : r.hora);
-        $("nota-hora").textContent = (r.ajuste === "limite" ? "Usando 44 h: a CLT limita a jornada normal a 44 horas por semana; o que passar disso é hora extra (use a calculadora de horas extras). "
-            : r.ajuste === "padrao" ? "Horas por semana vazias ou inválidas: usando 44 h. " : "") +
-          (r.abaixoMinimo ? "Atenção: hora abaixo do mínimo de R$ 7,37 (salário mínimo de R$ 1.621 ÷ 220). Na jornada parcial vale o mínimo proporcional. " : "") +
+        $("nota-hora").textContent = (r.ajuste === "limite" ? "Usando 44 h, o máximo até 15/12/2026. Desde 16/12/2026 o limite é 42 h por semana (EC 141/2026); o que passar disso é hora extra. "
+            : r.ajuste === "padrao" ? "Horas por semana vazias ou inválidas: usando 42 h. " : r.acima42 ? "Acima de 42 h só vale para meses até 15/12/2026; desde 16/12/2026 o limite é 42 h por semana (EC 141/2026). " : "") +
+          (r.abaixoMinimo ? "Atenção: hora abaixo do mínimo de R$ " + (r.acima42 ? "7,37 (salário mínimo de R$ 1.621 ÷ 220)" : "7,72 (salário mínimo de R$ 1.621 ÷ 210, jornada de 42 h)") + ". Na jornada parcial vale o mínimo proporcional. " : "") +
           NOTA_HORA;
       });
     },
@@ -629,7 +629,7 @@
         var H = CalcCLT.hhmm, linhaH = function (nome, det, val) { return "<tr><td>" + nome + (det ? "<small>" + det + "</small>" : "") + "</td><td class=\"v\">" + val + "</td></tr>"; };
         if (r.erro) { $("verbas").innerHTML = linhaH(r.erro, "", "—"); $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; return; }
         var rows = linhaH("Saldo do banco", r.saldo > 0 ? "A empresa deve compensar com folgas" : r.saldo < 0 ? "Saldo negativo: horas a compensar" : "Banco zerado", H(r.saldo)) +
-          linha("Valor da hora", "Salário ÷ " + r.divisor + (r.ajuste === "limite" ? " (acima de 44 h: usando 44 h)" : r.ajuste === "padrao" ? " (horas por semana inválidas ou vazias: usando 44 h)" : ""), r.hora, "prov");
+          linha("Valor da hora", "Salário ÷ " + r.divisor + (r.ajuste === "limite" ? " (acima de 44 h: usando 44 h)" : r.ajuste === "padrao" ? " (horas por semana inválidas ou vazias: usando 42 h)" : r.acima42 ? " (acima de 42 h só vale para meses até 15/12/2026; desde 16/12/2026 o limite é 42 h)" : ""), r.hora, "prov");
         if (r.saldo > 0) rows += linha("Se for pago como hora extra", (r.saldo / 60).toLocaleString("pt-BR", { maximumFractionDigits: 2 }) + " h × hora + " + pct(r.adicional), r.valorSaldo, "prov");
         if (r.saldo < 0) rows += linha("Valor das horas devidas", "Sem adicional. Desconto na rescisão só se o acordo previr, e é contestado na Justiça", r.valorDevido, "desc");
         if (r.prazo) {

@@ -143,7 +143,7 @@
 
   /* Horas extras (valor bruto). */
   function horasExtras(salario, jornadaMensal, quantidade, adicional) {
-    var s = num(salario), j = num(jornadaMensal) || 220, q = num(quantidade), a = num(adicional);
+    var s = num(salario), j = num(jornadaMensal) || DIVISOR_PADRAO, q = num(quantidade), a = num(adicional);
     var hora = s / j;
     var horaExtra = hora * (1 + a);
     return { valorHora: r2(hora), valorHoraExtra: r2(horaExtra), quantidade: q, total: r2(horaExtra * q) };
@@ -364,7 +364,7 @@
 
   /* Adicional noturno. tipo: "urbano" (20%, hora de 52min30s) | "rural" (25%, hora de 60 min). */
   function adicionalNoturno(salario, jornadaMensal, horasRelogio, tipo) {
-    var s = num(salario), j = num(jornadaMensal) || 220, h = num(horasRelogio);
+    var s = num(salario), j = num(jornadaMensal) || DIVISOR_PADRAO, h = num(horasRelogio);
     var rural = tipo === "rural";
     var pct = rural ? 0.25 : 0.20;
     var horas = rural ? h : h * 60 / 52.5;
@@ -375,7 +375,7 @@
 
   /* DSR sobre horas extras (Lei 605/1949, Súmula 172 TST). */
   function dsrHorasExtras(salario, jornadaMensal, quantidade, adicional, diasUteis, domingosFeriados) {
-    var s = num(salario), j = num(jornadaMensal) || 220, q = num(quantidade), a = num(adicional);
+    var s = num(salario), j = num(jornadaMensal) || DIVISOR_PADRAO, q = num(quantidade), a = num(adicional);
     var du = Math.floor(num(diasUteis)), df = Math.floor(num(domingosFeriados));
     var he = s / j * (1 + a) * q;
     var dsr = du > 0 ? he / du * df : 0;
@@ -418,6 +418,9 @@
 
   /* INSS de autônomo (contribuinte individual) e MEI em 2026. */
   var SALARIO_MINIMO_2026 = 1621.00;
+  /* EC 141/2026 e Decreto 13.173/2026, art. 5º: jornada máxima de 42 h semanais (divisor 210) de 16/12/2026 a 15/12/2027;
+     40 h (divisor 200) a partir de 16/12/2027. Até 15/12/2026: 44 h (220). */
+  var DIVISOR_PADRAO = 210;
   var DAS_MEI_EXTRA = { comercio: 1, servicos: 5, ambos: 6 };
   function inssAutonomo(tipo, valor, atividade) {
     var v = num(valor), sm = SALARIO_MINIMO_2026, teto = TETO_INSS;
@@ -434,7 +437,7 @@
 
   /* Hora extra noturna: adicional noturno integra a base da HE (OJ 97 SDI-1 TST). */
   function horaExtraNoturna(salario, jornadaMensal, horasRelogio, adicionalHE, tipo) {
-    var s = num(salario), j = num(jornadaMensal) || 220, h = num(horasRelogio), a = num(adicionalHE);
+    var s = num(salario), j = num(jornadaMensal) || DIVISOR_PADRAO, h = num(horasRelogio), a = num(adicionalHE);
     var rural = tipo === "rural";
     var pn = rural ? 0.25 : 0.20;
     var horas = rural ? h : h * 60 / 52.5;
@@ -521,14 +524,15 @@
   /* Salário por hora (v6). modo "mensal" (valor = salário) ou "hora" (valor = hora do horista). */
   function salarioPorHora(valor, horasSemana, modo) {
     var v = Math.max(0, num(valor)), hsInf = num(horasSemana), hs = hsInf, ajuste = "";
-    if (!(hs >= 1)) { hs = 44; ajuste = "padrao"; }
+    if (!(hs >= 1)) { hs = 42; ajuste = "padrao"; }
     else if (hs > 44) { hs = 44; ajuste = "limite"; }
     var divisor = hs * 5, salario = modo === "hora" ? r2(v * divisor) : v;
     var hora = divisor ? salario / divisor : 0;
     var liq = salario ? salarioLiquido(salario).liquido : 0;
     return { salario: r2(salario), horasSemana: hs, divisor: divisor, hora: r2(hora), dia: r2(salario / 30),
       horaLiquida: r2(liq / divisor), liquido: r2(liq), horaExtra50: r2(hora * 1.5), horaExtra100: r2(hora * 2),
-      acimaLimite: ajuste === "limite", ajuste: ajuste, abaixoMinimo: hora > 0 && r2(hora) < r2(SALARIO_MINIMO_2026 / 220) };
+      acimaLimite: ajuste === "limite", acima42: hs > 42, ajuste: ajuste,
+      abaixoMinimo: hora > 0 && r2(hora) < r2(SALARIO_MINIMO_2026 / (hs > 42 ? 220 : DIVISOR_PADRAO)) };
   }
 
   /* Banco de horas (v7). Durações: "35:30", "35h30", "35", "35,5"; vazio = 0. */
@@ -549,10 +553,10 @@
     if (deb == null) return { erro: msg("Horas a menos", opts.debito) };
     var sal = Math.max(0, num(opts.salario)), hs = num(opts.horasSemana);
     var ajuste = "";
-    if (!(hs >= 1)) { hs = 44; ajuste = "padrao"; } else if (hs > 44) { hs = 44; ajuste = "limite"; }
+    if (!(hs >= 1)) { hs = 42; ajuste = "padrao"; } else if (hs > 44) { hs = 44; ajuste = "limite"; }
     var divisor = hs * 5, hora = sal / divisor, adic = opts.adicional != null && num(opts.adicional) >= 0.5 ? num(opts.adicional) : 0.5;
     var saldo = cred - deb, h = Math.abs(saldo) / 60;
-    var r = { credito: cred, debito: deb, saldo: saldo, divisor: divisor, hora: r2(hora), adicional: adic, ajuste: ajuste,
+    var r = { credito: cred, debito: deb, saldo: saldo, divisor: divisor, hora: r2(hora), adicional: adic, ajuste: ajuste, acima42: hs > 42,
       valorSaldo: saldo > 0 ? r2(h * hora * (1 + adic)) : 0, valorDevido: saldo < 0 ? r2(h * hora) : 0 };
     var ini = data(opts.inicio), acordo = opts.acordo || "individual";
     if (ini) {
@@ -670,7 +674,7 @@
      opts: { jornada, adicional, horas: [12 textos; vazio = fora do período], dsr, diasUteis, domingosFeriados } */
   function mediaHorasExtras(salario, opts) {
     opts = opts || {};
-    var s = num(salario), j = num(opts.jornada) || 220;
+    var s = num(salario), j = num(opts.jornada) || DIVISOR_PADRAO;
     var aInf = opts.adicional == null || opts.adicional === "" ? 0.5 : Number(opts.adicional);
     var adicionalAjustado = !(aInf >= 0.5);
     var a = adicionalAjustado ? 0.5 : aInf; /* mínimo constitucional de 50% (CF, art. 7º, XVI) */
@@ -735,7 +739,7 @@
      opts: { jornada, faltas, semanas, feriados, atrasos (texto h:mm), faltasPeriodo } */
   function descontoFaltas(salario, opts) {
     opts = opts || {};
-    var s = num(salario), j = num(opts.jornada) || 220;
+    var s = num(salario), j = num(opts.jornada) || DIVISOR_PADRAO;
     if (!(s > 0)) return { erro: "Informe o salário." };
     var fIn = Math.floor(num(opts.faltas)), sIn = Math.floor(num(opts.semanas)), feIn = Math.floor(num(opts.feriados));
     var faltas = Math.min(30, fIn);
@@ -768,7 +772,7 @@
     opts = opts || {};
     var s = num(salario);
     if (!(s > 0)) return { erro: "Informe o salário." };
-    var jIn = num(opts.jornada) || 220;
+    var jIn = num(opts.jornada) || DIVISOR_PADRAO;
     if (jIn < 20) return { erro: "Jornada mensal muito baixa. Use horas semanais × 5 (ex.: 30 h por semana = 150)." };
     var j = Math.min(220, jIn);
     var campos = { extras: "horas extras", domingos: "domingos e feriados", noturnas: "horas noturnas", viagem: "horas de viagem" }, m = {};
@@ -797,7 +801,7 @@
     opts = opts || {};
     var s = num(salario);
     if (!(s > 0)) return { erro: "Informe o salário." };
-    var j = num(opts.jornada) || 220;
+    var j = num(opts.jornada) || DIVISOR_PADRAO;
     if (j < 20 || j > 220) return { erro: "Jornada mensal deve ficar entre 20 e 220 horas (horas semanais × 5)." };
     var aIn = opts.adicional == null || opts.adicional === "" ? 0.5 : Number(opts.adicional);
     var ajustado = !(aIn >= 0.5), a = ajustado ? 0.5 : aIn;
@@ -821,7 +825,7 @@
     var tm = String(opts.mes || "").trim(), mm = /^(\d{4})-(\d{1,2})$/.exec(tm), mb = /^(\d{1,2})\/(\d{4})$/.exec(tm);
     if (mb) mm = [tm, mb[2], mb[1]];
     if (!mm || +mm[1] < 1900 || +mm[2] < 1 || +mm[2] > 12) return { erro: "Informe o mês como AAAA-MM ou MM/AAAA (ex.: 01/2027)." };
-    var div = opts.divisor == null || opts.divisor === "" ? 220 : num(opts.divisor);
+    var div = opts.divisor == null || opts.divisor === "" ? DIVISOR_PADRAO : num(opts.divisor);
     if (div < 100 || div > 220) return { erro: "O divisor deve ficar entre 100 e 220." };
     var aIn = opts.adicionalNoturno == null || opts.adicionalNoturno === "" ? 0.2 : Number(opts.adicionalNoturno);
     if (aIn > 1) return { erro: "Adicional noturno acima de 100%: confira o percentual." };
@@ -851,7 +855,7 @@
     opts = opts || {};
     var s = num(salario);
     if (!(s > 0)) return { erro: "Informe o salário." };
-    var j = num(opts.jornada) || 220;
+    var j = num(opts.jornada) || DIVISOR_PADRAO;
     if (j < 20 || j > 220) return { erro: "Jornada mensal deve ficar entre 20 e 220 horas." };
     var aIn = opts.adicional == null || opts.adicional === "" ? 0.5 : Number(opts.adicional);
     var ajustado = !(aIn >= 0.5), a = ajustado ? 0.5 : aIn;
@@ -874,7 +878,7 @@
     opts = opts || {};
     var s = num(salario);
     if (!(s > 0)) return { erro: "Informe o salário." };
-    var j = num(opts.jornada) || 220;
+    var j = num(opts.jornada) || DIVISOR_PADRAO;
     if (j < 20 || j > 220) return { erro: "Jornada mensal deve ficar entre 20 e 220 horas." };
     var aIn = opts.adicional == null || opts.adicional === "" ? 0.5 : Number(opts.adicional);
     var ajustado = !(aIn >= 0.5), a = ajustado ? 0.5 : aIn;
@@ -919,7 +923,7 @@
   }
 
   return {
-    INSS_2026: INSS_2026, adicionalTransferencia: adicionalTransferencia, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
+    INSS_2026: INSS_2026, DIVISOR_PADRAO: DIVISOR_PADRAO, adicionalTransferencia: adicionalTransferencia, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
     lerNumero: lerNumero, inss: inss, irrf: irrf, impostoTabela: impostoTabela, reducao: reducao,
     salarioLiquido: salarioLiquido, ganhoIsencao: ganhoIsencao, horasExtras: horasExtras,
