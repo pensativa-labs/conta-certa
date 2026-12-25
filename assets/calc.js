@@ -53,6 +53,8 @@
     var anterior = 0, total = 0, faixas = [];
     for (var i = 0; i < INSS_2026.length; i++) {
       var f = INSS_2026[i];
+      /* Até a portaria de 2027 sair, a 1ª faixa acompanha o salário mínimo vigente (é sempre igual a ele). */
+      if (i === 0 && salarioMinimo() > f.ate) f = { ate: salarioMinimo(), aliquota: f.aliquota };
       var parcela = Math.max(0, Math.min(base, f.ate) - anterior);
       var valor = parcela * f.aliquota;
       faixas.push({ faixa: i + 1, de: anterior, ate: f.ate, aliquota: f.aliquota, parcela: r2(parcela), valor: r2(valor) });
@@ -355,7 +357,7 @@
     if (media <= SD_2026.faixa1) parcela = media * 0.8;
     else if (media <= SD_2026.faixa2) parcela = SD_2026.fixo2 + (media - SD_2026.faixa1) * 0.5;
     else parcela = SD_2026.teto;
-    parcela = r2(Math.max(parcela, SD_2026.minimo));
+    parcela = r2(Math.max(parcela, salarioMinimo(somaDias(hoje(), 30)))); /* 1ª parcela sai cerca de 30 dias depois */
     if (!media) parcela = 0;
     var n = parcelasSeguro(opts.solicitacao, opts.meses);
     return { media: media, parcela: parcela, parcelas: n, total: r2(parcela * n),
@@ -418,12 +420,20 @@
 
   /* INSS de autônomo (contribuinte individual) e MEI em 2026. */
   var SALARIO_MINIMO_2026 = 1621.00;
+  /* Decreto 13.219/2026: R$ 1.743,00 a partir de 1º/01/2027 (dia R$ 58,10; hora R$ 8,30 com divisor 210). */
+  var SALARIO_MINIMO_2027 = 1743.00, INICIO_MINIMO_2027 = Date.UTC(2027, 0, 1);
+  var hojeFixo = null;
+  /* Data de hoje (calendário local, como data UTC à meia-noite). definirHoje("AAAA-MM-DD") fixa a data nos testes. */
+  function hoje() { if (hojeFixo) return new Date(hojeFixo.getTime()); var d = new Date(); return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); }
+  function definirHoje(s) { hojeFixo = s ? data(s) : null; }
+  /* Salário mínimo vigente na data (padrão: hoje). */
+  function salarioMinimo(d) { var x = d ? data(d) : hoje(); return x && x.getTime() >= INICIO_MINIMO_2027 ? SALARIO_MINIMO_2027 : SALARIO_MINIMO_2026; }
   /* EC 141/2026 e Decreto 13.173/2026, art. 5º: jornada máxima de 42 h semanais (divisor 210) de 16/12/2026 a 15/12/2027;
      40 h (divisor 200) a partir de 16/12/2027. Até 15/12/2026: 44 h (220). */
   var DIVISOR_PADRAO = 210;
   var DAS_MEI_EXTRA = { comercio: 1, servicos: 5, ambos: 6 };
   function inssAutonomo(tipo, valor, atividade) {
-    var v = num(valor), sm = SALARIO_MINIMO_2026, teto = TETO_INSS;
+    var v = num(valor), sm = salarioMinimo(), teto = TETO_INSS;
     var base, aliquota, contribuicao, extra = 0, ajuste = "";
     if (tipo === "simplificado") { base = sm; aliquota = 0.11; }
     else if (tipo === "mei") { base = sm; aliquota = 0.05; extra = DAS_MEI_EXTRA[atividade] != null ? DAS_MEI_EXTRA[atividade] : 1; }
@@ -518,7 +528,7 @@
     var total = r2(sal + r2(p13) + r2(pFerias) + encargos + vt + beneficios);
     return { salario: sal, provisao13: r2(p13), provisaoFerias: r2(pFerias), base: r2(base), aliquotas: aliq,
       encargos: enc, totalEncargos: encargos, vt: vt, vtDesconto: r2(vtDesconto), beneficios: beneficios,
-      total: total, anual: r2(total * 12), acimaMinimoMEI: regime === "mei" && sal > SALARIO_MINIMO_2026, percentualSobreSalario: sal ? Math.round((total / sal - 1) * 1000) / 10 : 0 };
+      total: total, anual: r2(total * 12), acimaMinimoMEI: regime === "mei" && sal > salarioMinimo(), percentualSobreSalario: sal ? Math.round((total / sal - 1) * 1000) / 10 : 0 };
   }
 
   /* Salário por hora (v6). modo "mensal" (valor = salário) ou "hora" (valor = hora do horista). */
@@ -532,7 +542,7 @@
     return { salario: r2(salario), horasSemana: hs, divisor: divisor, hora: r2(hora), dia: r2(salario / 30),
       horaLiquida: r2(liq / divisor), liquido: r2(liq), horaExtra50: r2(hora * 1.5), horaExtra100: r2(hora * 2),
       acimaLimite: ajuste === "limite", acima42: hs > 42, ajuste: ajuste,
-      abaixoMinimo: hora > 0 && r2(hora) < r2(SALARIO_MINIMO_2026 / (hs > 42 ? 220 : DIVISOR_PADRAO)) };
+      abaixoMinimo: hora > 0 && r2(hora) < r2((hs > 42 ? salarioMinimo("2026-12-15") / 220 : salarioMinimo() / DIVISOR_PADRAO)) };
   }
 
   /* Banco de horas (v7). Durações: "35:30", "35h30", "35", "35,5"; vazio = 0. */
@@ -590,7 +600,7 @@
   var GRAUS_INSALUBRIDADE = { minimo: 0.10, medio: 0.20, maximo: 0.40 };
   function adicionalRisco(salario, opts) {
     opts = opts || {};
-    var s = Math.max(0, num(salario)), base = num(opts.baseInsalubridade) > 0 ? num(opts.baseInsalubridade) : SALARIO_MINIMO_2026;
+    var s = Math.max(0, num(salario)), base = num(opts.baseInsalubridade) > 0 ? num(opts.baseInsalubridade) : salarioMinimo();
     var grau = GRAUS_INSALUBRIDADE[opts.grau] != null ? opts.grau : "medio";
     var ins = r2(base * GRAUS_INSALUBRIDADE[grau]), peri = r2(s * 0.30);
     var modo = opts.modo || "insalubridade";
@@ -642,7 +652,7 @@
       verbas: r.verbas, descontos: r.descontos, proventos: r.proventos, totalDescontos: r.totalDescontos, liquidoVerbas: r.liquidoVerbas,
       fgtsVerbas: r.fgtsVerbas, mesesFundo: meses, mesesTrabalhados: mesesTrab, fundoEstimado: !informado,
       fundoContrato: fundoContrato, fundoVerbas: fundoVerbas, fundo: fundo, recebeFundo: recebeFundo,
-      saqueFgts: recebeFundo, seguro: seguro, parcelasSeguro: seguro ? 3 : 0, valorSeguro: seguro ? SALARIO_MINIMO_2026 : 0,
+      saqueFgts: recebeFundo, seguro: seguro, parcelasSeguro: seguro ? 3 : 0, valorSeguro: seguro ? salarioMinimo(somaDias(sai, 30)) : 0,
       total: r2(r.liquidoVerbas + (recebeFundo ? fundo : 0))
     };
   }
@@ -666,7 +676,7 @@
       patronal: patronal, gilrat: gilrat, fgts: fgts, fundo: fundo, encargos: encargos, dae: dae,
       custoMes: s ? r2(s + encargos + vtEmpregador) : 0,
       custoMedio: s ? r2((s + s / 12 + s / 36) * (1 + 0.112) + (baseCP + baseCP / 12 + baseCP / 36) * 0.088 + vtEmpregador * 11 / 12) : 0,
-      abaixoMinimo: s > 0 && s < SALARIO_MINIMO_2026
+      abaixoMinimo: s > 0 && s < salarioMinimo()
     };
   }
 
@@ -709,7 +719,7 @@
   function salarioMaternidade(opts) {
     opts = opts || {};
     var tipo = ["empregada", "domestica", "individual", "especial"].indexOf(opts.tipo) >= 0 ? opts.tipo : "empregada";
-    var sm = SALARIO_MINIMO_2026, calculado, regra, pagador = "INSS";
+    var sm = salarioMinimo(), calculado, regra, pagador = "INSS";
     if (tipo === "empregada") {
       calculado = num(opts.salario) + num(opts.variaveis);
       regra = "Remuneração integral" + (num(opts.variaveis) ? " com a média das variáveis" : "");
@@ -931,7 +941,7 @@
     rescisao: rescisao, ferias: ferias, decimoTerceiro: decimoTerceiro, fgts: fgts,
     SD_2026: SD_2026, parcelasSeguro: parcelasSeguro, seguroDesemprego: seguroDesemprego, adicionalNoturno: adicionalNoturno,
     dsrHorasExtras: dsrHorasExtras, SF_2026: SF_2026, salarioFamilia: salarioFamilia,
-    PLR_TABELA: PLR_TABELA, impostoPLR: impostoPLR, plr: plr, SALARIO_MINIMO_2026: SALARIO_MINIMO_2026,
+    PLR_TABELA: PLR_TABELA, impostoPLR: impostoPLR, plr: plr, SALARIO_MINIMO_2026: SALARIO_MINIMO_2026, SALARIO_MINIMO_2027: SALARIO_MINIMO_2027, salarioMinimo: salarioMinimo, definirHoje: definirHoje,
     inssAutonomo: inssAutonomo, horaExtraNoturna: horaExtraNoturna,
     minutos: minutos, lerJornada: lerJornada, horasTrabalhadas: horasTrabalhadas, hhmm: hhmm,
     custoFuncionario: custoFuncionario, salarioPorHora: salarioPorHora, lerDuracao: lerDuracao, bancoHoras: bancoHoras, avisoPrevio: avisoPrevio, adicionalRisco: adicionalRisco, rescisaoDomestica: rescisaoDomestica, salarioDomestica: salarioDomestica, mediaHorasExtras: mediaHorasExtras, salarioMaternidade: salarioMaternidade, descontoFaltas: descontoFaltas, horasExtrasDomestica: horasExtrasDomestica, sobreaviso: sobreaviso, escala12x36: escala12x36, intervaloIntrajornada: intervaloIntrajornada, intervaloInterjornada: intervaloInterjornada

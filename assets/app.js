@@ -180,7 +180,7 @@
         $("t-desc").textContent = brl(r.dae);
         $("liquido").textContent = brl(r.custoMes);
         $("info").textContent = r.bruto ? "Custo médio por mês com 13º e 1/3 de férias: " + brl(r.custoMedio) + (r.vtEmpregador ? " (vale-transporte em 11 meses, sem o mês de férias)" : "") + "." +
-          (r.abaixoMinimo ? " Atenção: salário abaixo do mínimo de R$ 1.621,00, só permitido em jornada parcial, proporcional às horas." : "") : "Informe o salário.";
+          (r.abaixoMinimo ? " Atenção: salário abaixo do mínimo de " + brl(CalcCLT.salarioMinimo()) + ", só permitido em jornada parcial, proporcional às horas." : "") : "Informe o salário.";
       });
     },
 
@@ -592,7 +592,7 @@
         $("t-desc").textContent = brl(r.total - r.salario);
         $("liquido").textContent = brl(r.total);
         $("nota-custo").textContent = r.salario
-          ? (r.acimaMinimoMEI ? "Atenção: o empregado do MEI só pode receber 1 salário mínimo (" + brl(CalcCLT.SALARIO_MINIMO_2026) + ") ou o piso da categoria. " : "") +
+          ? (r.acimaMinimoMEI ? "Atenção: o empregado do MEI só pode receber 1 salário mínimo (" + brl(CalcCLT.salarioMinimo()) + ") ou o piso da categoria. " : "") +
             r.percentualSobreSalario.toLocaleString("pt-BR") + "% acima do salário. No ano: " + brl(r.anual) + " (12 salários + 13º + 1/3 de férias, com encargos). Não inclui FAP, desoneração da folha, rescisão nem convenção coletiva."
           : "Informe o salário.";
       });
@@ -617,7 +617,7 @@
         $("liquido").textContent = brl(modo === "hora" ? r.salario : r.hora);
         $("nota-hora").textContent = (r.ajuste === "limite" ? "Usando 44 h, o máximo até 15/12/2026. Desde 16/12/2026 o limite é 42 h por semana (EC 141/2026); o que passar disso é hora extra. "
             : r.ajuste === "padrao" ? "Horas por semana vazias ou inválidas: usando 42 h. " : r.acima42 ? "Acima de 42 h só vale para meses até 15/12/2026; desde 16/12/2026 o limite é 42 h por semana (EC 141/2026). " : "") +
-          (r.abaixoMinimo ? "Atenção: hora abaixo do mínimo de R$ " + (r.acima42 ? "7,37 (salário mínimo de R$ 1.621 ÷ 220)" : "7,72 (salário mínimo de R$ 1.621 ÷ 210, jornada de 42 h)") + ". Na jornada parcial vale o mínimo proporcional. " : "") +
+          (r.abaixoMinimo ? "Atenção: hora abaixo do mínimo de " + brl(r.acima42 ? 1621 / 220 : CalcCLT.salarioMinimo() / 210) + " (salário mínimo de " + brl(r.acima42 ? 1621 : CalcCLT.salarioMinimo()) + " ÷ " + (r.acima42 ? "220" : "210, jornada de 42 h") + "). Na jornada parcial vale o mínimo proporcional. " : "") +
           NOTA_HORA;
       });
     },
@@ -694,7 +694,7 @@
         if (semSal) { $("t-desc").textContent = "—"; $("liquido").textContent = "—"; }
         $("nota-risco").textContent = (semSal ? "Informe o salário-base. "
             : modo === "comparar" ? (r.empate ? "Os dois dão o mesmo valor. " : "Não se acumulam: vale o maior, " + r.escolhido + ". ") : "") +
-          (r.baseConvencao && r.baseInsalubridade < CalcCLT.SALARIO_MINIMO_2026 && modo !== "periculosidade" ? "Atenção: a base informada é menor que o salário mínimo; confira a convenção. " : "") +
+          (r.baseConvencao && r.baseInsalubridade < CalcCLT.salarioMinimo() && modo !== "periculosidade" ? "Atenção: a base informada é menor que o salário mínimo; confira a convenção. " : "") +
           "Valor bruto: INSS e IR incidem sobre o adicional, que também entra nas horas extras, 13º, férias e FGTS. O direito e o grau dependem de laudo técnico (NR-15 e NR-16).";
       });
     },
@@ -743,6 +743,12 @@
     }
   };
 
+  /* A partir de 01/01/2027, campos que vêm com o mínimo de 2026 passam a vir com o mínimo vigente. */
+  if (CalcCLT.salarioMinimo() !== CalcCLT.SALARIO_MINIMO_2026) {
+    Array.prototype.forEach.call(document.querySelectorAll("input[inputmode=decimal]"), function (el) {
+      if (el.value === "1.621,00" && el.defaultValue === "1.621,00") el.value = CalcCLT.salarioMinimo().toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+    });
+  }
   var main = document.querySelector("main[data-ferramenta]");
   if (main && ferramentas[main.dataset.ferramenta]) ferramentas[main.dataset.ferramenta]();
 })();
