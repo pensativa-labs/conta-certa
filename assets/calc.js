@@ -932,8 +932,47 @@
       mensal: mensal, periodo: periodo, reflexo13: d13, reflexoFerias: fer, fgts: fgts, total: r2(periodo + d13 + fer) };
   }
 
+  /* Salário-paternidade (Lei 15.371/2026; Decreto 13.213/2026). opts: { tipo: empregado|domestico|individual|especial,
+     data (nascimento/adoção), salario, variaveis, contribuicoes: [até 12], empresaCidada, deficiencia } */
+  function salarioPaternidade(opts) {
+    opts = opts || {};
+    var tipo = ["empregado", "domestico", "individual", "especial"].indexOf(opts.tipo) >= 0 ? opts.tipo : "empregado";
+    var d = data(opts.data);
+    if (!d || d.toISOString().slice(0, 10) !== String(opts.data).trim()) return { erro: "Informe a data do nascimento ou da adoção." };
+    if (d.getTime() < Date.UTC(1988, 9, 5)) return { erro: "Use uma data a partir de 05/10/1988, quando a licença-paternidade foi criada." };
+    var ano = d.getUTCFullYear(), sm = salarioMinimo(d), antigo = ano < 2027;
+    if (antigo && tipo !== "empregado") return { erro: null, semBeneficio: true, tipo: tipo, dias: 0, total: 0,
+      motivo: "Antes de 01/01/2027 não existe salário-paternidade: só o empregado com carteira tem 5 dias de licença, pagos pela empresa." };
+    var base, regra, pagador = tipo === "empregado" && !opts.empregadorMei ? "empresa" : "INSS";
+    if (tipo === "empregado") {
+      base = num(opts.salario) + num(opts.variaveis);
+      regra = "Remuneração integral" + (num(opts.variaveis) ? " com a média das variáveis" : "");
+    } else if (tipo === "domestico") {
+      base = Math.min(num(opts.salario), TETO_INSS);
+      regra = "Último salário de contribuição" + (num(opts.salario) > TETO_INSS ? ", limitado ao teto do INSS" : "");
+    } else if (tipo === "individual") {
+      var lista = (opts.contribuicoes || []).slice(0, 12), soma = 0, n = 0;
+      lista.forEach(function (v) { var x = Math.min(num(v), TETO_INSS); if (x > 0) n++; soma += x; });
+      base = soma / 12;
+      regra = "1/12 da soma dos 12 últimos salários de contribuição (" + n + " informado" + (n === 1 ? "" : "s") + ")";
+    } else { base = sm; regra = "Um salário mínimo"; }
+    if (tipo !== "especial" && !(base > 0)) return { erro: tipo === "individual" ? "Informe pelo menos um salário de contribuição." : "Informe o salário." };
+    var diasLei = antigo ? 5 : ano === 2027 ? 10 : ano === 2028 ? 15 : 20;
+    var dias = !antigo && opts.deficiencia ? diasLei * 4 / 3 : diasLei;
+    var mensal = r2(antigo ? base : Math.max(base, sm));
+    /* Jornada parcial com remuneração abaixo do mínimo: paga pelo INSS (Decreto 3.048, art. 103-F). */
+    var parcialInss = !antigo && tipo === "empregado" && base < sm;
+    if (parcialInss) pagador = "INSS";
+    var valor = r2(mensal / 30 * dias);
+    var prorroga = tipo === "empregado" && !!opts.empresaCidada, extra = prorroga ? r2(mensal / 30 * 15) : 0;
+    return { tipo: tipo, regra: regra, pagador: pagador, base: r2(base), mensal: mensal, piso: !antigo && base < sm,
+      antigo: antigo, diasLei: diasLei, dias: Math.round(dias * 100) / 100, deficiencia: !antigo && !!opts.deficiencia,
+      valor: valor, diasProrrogacao: prorroga ? 15 : 0, prorrogacao: extra, total: r2(valor + extra),
+      diasTotal: Math.round((dias + (prorroga ? 15 : 0)) * 100) / 100, condicional: ano >= 2029, salarioMinimo: sm, parcialInss: parcialInss, tetoDomestico: tipo === "domestico" && num(opts.salario) > TETO_INSS };
+  }
+
   return {
-    INSS_2026: INSS_2026, DIVISOR_PADRAO: DIVISOR_PADRAO, adicionalTransferencia: adicionalTransferencia, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
+    INSS_2026: INSS_2026, DIVISOR_PADRAO: DIVISOR_PADRAO, adicionalTransferencia: adicionalTransferencia, salarioPaternidade: salarioPaternidade, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
     lerNumero: lerNumero, inss: inss, irrf: irrf, impostoTabela: impostoTabela, reducao: reducao,
     salarioLiquido: salarioLiquido, ganhoIsencao: ganhoIsencao, horasExtras: horasExtras,

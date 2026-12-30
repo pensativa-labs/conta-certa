@@ -240,6 +240,42 @@
       });
     },
 
+    paternidade: function () {
+      var ids = []; for (var i = 1; i <= 12; i++) ids.push("c" + i);
+      ligar(["tipo", "data", "bruto", "variaveis", "cidada", "deficiencia", "patraomei"].concat(ids), function () {
+        var tipo = $("tipo").value;
+        $("bloco-salario").hidden = !(tipo === "empregado" || tipo === "domestico");
+        $("bloco-var").hidden = tipo !== "empregado";
+        $("bloco-cidada").hidden = tipo !== "empregado";
+        $("bloco-mei").hidden = tipo !== "empregado";
+        $("bloco-contrib").hidden = tipo !== "individual";
+        var r = CalcCLT.salarioPaternidade({ empregadorMei: $("patraomei").checked, tipo: tipo, data: $("data").value, salario: lerNumero($("bruto").value), variaveis: lerNumero($("variaveis").value),
+          contribuicoes: ids.map(function (id) { return lerNumero($(id).value); }), empresaCidada: $("cidada").checked, deficiencia: $("deficiencia").checked });
+        var limpa = function (msg) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + msg + "</td></tr>";
+          $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+        };
+        if (r.erro) return limpa(r.erro);
+        if (r.semBeneficio) { limpa(r.motivo); $("liquido").textContent = brl(0); return; }
+        var fmtDias = function (d) { return String(d).replace(".", ",") + (d === 1 ? " dia" : " dias"); };
+        var rows = linha("Valor por mês (base)", r.regra + (r.piso ? "; elevado ao salário mínimo" : ""), r.mensal, "prov") +
+          linha("Licença de " + fmtDias(r.dias), (r.antigo ? "Licença de 5 dias, paga como salário pela empresa (regra até 2026)" : "Pago " + (r.pagador === "empresa" ? "pela empresa, junto com a folha" : "pelo INSS")) + (r.deficiencia ? "; inclui 1/3 a mais" : ""), r.valor, "prov");
+        if (r.prorrogacao) rows += linha("Prorrogação de 15 dias", "Empresa Cidadã, paga pela empresa", r.prorrogacao, "prov");
+        $("verbas").innerHTML = rows;
+        $("t-prov").textContent = brl(r.mensal);
+        $("t-desc").textContent = fmtDias(r.diasTotal);
+        $("liquido").textContent = brl(r.total);
+        $("dica-sal").textContent = tipo === "domestico" ? "Último salário de contribuição" : "Salário fixo do mês";
+        $("info").textContent = (r.condicional ? "Os 20 dias a partir de 2029 dependem de o governo cumprir a meta fiscal; se não cumprir, ficam para depois. " : "") +
+          (r.antigo ? "Para nascimentos e adoções a partir de 01/01/2027 a licença passa a 10 dias, com salário-paternidade." :
+          (r.deficiencia && r.prorrogacao ? "O 1/3 a mais vale sobre os dias da lei, não sobre os 15 dias da Empresa Cidadã. " : "") +
+          (r.tetoDomestico ? "Limitado ao teto do INSS de 2026 (R$ 8.475,55) até sair o de 2027. " : "") +
+          (r.parcialInss ? "Remuneração abaixo do mínimo (jornada parcial): quem paga é o INSS, não a empresa. " : "") +
+          (r.pagador === "empresa" ? "A empresa paga e depois desconta da guia do INSS. Avise o RH com 30 dias de antecedência."
+          : "Pedido feito direto ao INSS, pelo app ou site Meu INSS ou pelo telefone 135."));
+      });
+    },
+
     faltas: function () {
       ligar(["bruto", "jornada", "faltas", "semanas", "feriados", "atrasos", "faltasper"], function () {
         var r = CalcCLT.descontoFaltas(lerNumero($("bruto").value), {
