@@ -394,6 +394,26 @@
       });
     },
 
+    vt: function () {
+      ligar(["bruto", "dias", "normais", "passagens", "tarifa", "outro"], function () {
+        var r = CalcCLT.valeTransporte(lerNumero($("bruto").value), { dias: $("dias").value, diasNormais: $("normais").value,
+          passagens: $("passagens").value, tarifa: lerNumero($("tarifa").value), outro: lerNumero($("outro").value) });
+        if (r.erro) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + r.erro + "</td></tr>";
+          $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+          return;
+        }
+        $("verbas").innerHTML = linha("Custo do vale", r.dias + " dias × " + brl(r.porDia), r.custo, "prov") +
+          linha("Limite de 6% do salário", r.proporcional ? "Proporcional: " + r.dias + " de " + r.diasNormais + " dias" : "Salário básico × 6%", r.limite6, "") +
+          linha("Desconto do empregado", String(r.percentual).replace(".", ",") + "% do salário", r.desconto, "desc") +
+          linha("Parte da empresa", "Custo − desconto", r.empresa, "prov");
+        $("t-prov").textContent = brl(r.custo);
+        $("t-desc").textContent = brl(r.desconto);
+        $("liquido").textContent = brl(r.empresa);
+        $("info").textContent = r.custoAbaixo6 ? "O vale não passa de 6% do seu salário" + (r.proporcional ? " (proporcional aos dias)" : "") + ": o desconto é o valor inteiro do vale (Decreto 10.854/2021, art. 116). Se não precisar do vale, basta não solicitar." : "";
+      });
+    },
+
     transferencia: function () {
       ligar(["bruto", "outras", "tipo", "domicilio", "pct", "meses"], function () {
         var r = CalcCLT.adicionalTransferencia(lerNumero($("bruto").value), { outras: lerNumero($("outras").value),

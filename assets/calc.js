@@ -971,8 +971,28 @@
       diasTotal: Math.round((dias + (prorroga ? 15 : 0)) * 100) / 100, condicional: ano >= 2029, salarioMinimo: sm, parcialInss: parcialInss, tetoDomestico: tipo === "domestico" && num(opts.salario) > TETO_INSS };
   }
 
+  /* Vale-transporte (Lei 7.418/1985; Decreto 10.854/2021, arts. 106 a 117).
+     opts: { dias, diasNormais, passagens, tarifa, outro (valor por dia) } */
+  function valeTransporte(salario, opts) {
+    opts = opts || {};
+    var s = num(salario);
+    if (!(s > 0)) return { erro: "Informe o salário básico." };
+    var inteiro = function (v, pad) { var t = v == null || v === "" ? String(pad) : String(v).trim(); return /^\d+$/.test(t) ? +t : NaN; };
+    var dias = inteiro(opts.dias, 22), normais = opts.diasNormais == null || opts.diasNormais === "" ? dias : inteiro(opts.diasNormais, dias);
+    var pass = inteiro(opts.passagens, 2), tarifa = num(opts.tarifa), outro = num(opts.outro);
+    if (!(dias >= 1 && dias <= 31)) return { erro: "Dias com vale: número inteiro de 1 a 31." };
+    if (!(normais >= dias && normais <= 31)) return { erro: "Dias de trabalho do mês: inteiro, de " + dias + " a 31." };
+    if (!(pass >= 1 && pass <= 12)) return { erro: "Passagens por dia: número inteiro de 1 a 12." };
+    if (!(tarifa > 0)) return { erro: "Informe o valor da passagem." };
+    if (Number(opts.outro) < 0) return { erro: "O outro trecho não pode ser negativo." };
+    var porDia = r2(pass * tarifa + outro), custo = r2(dias * porDia);
+    var seis = r2(s * 0.06 * dias / normais), desconto = Math.min(seis, custo), empresa = r2(custo - desconto);
+    return { custo: custo, porDia: porDia, dias: dias, diasNormais: normais, limite6: seis, desconto: r2(desconto), empresa: empresa,
+      proporcional: normais > dias, custoAbaixo6: custo <= seis, percentual: Math.round(desconto / s * 10000) / 100 };
+  }
+
   return {
-    INSS_2026: INSS_2026, DIVISOR_PADRAO: DIVISOR_PADRAO, adicionalTransferencia: adicionalTransferencia, salarioPaternidade: salarioPaternidade, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
+    INSS_2026: INSS_2026, DIVISOR_PADRAO: DIVISOR_PADRAO, adicionalTransferencia: adicionalTransferencia, salarioPaternidade: salarioPaternidade, valeTransporte: valeTransporte, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
     lerNumero: lerNumero, inss: inss, irrf: irrf, impostoTabela: impostoTabela, reducao: reducao,
     salarioLiquido: salarioLiquido, ganhoIsencao: ganhoIsencao, horasExtras: horasExtras,
