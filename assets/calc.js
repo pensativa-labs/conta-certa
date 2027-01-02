@@ -991,8 +991,30 @@
       proporcional: normais > dias, custoAbaixo6: custo <= seis, percentual: Math.round(desconto / s * 10000) / 100 };
   }
 
+  /* Abono salarial PIS/Pasep 2027, ano-base 2025 (Lei 7.998/1990, art. 9º; calendário do MTE de 09/12/2026).
+     opts: { mesNascimento (1-12), meses, media, cadastro5 (bool), esocial (bool) } */
+  var ABONO_2027 = { limite: 2874.00, minimo: 1743.00, fim: "30/12/2027",
+    datas: ["15/02/2027", "15/03/2027", "15/04/2027", "15/04/2027", "17/05/2027", "17/05/2027", "15/06/2027", "15/06/2027", "15/07/2027", "15/07/2027", "16/08/2027", "16/08/2027"] };
+  function abonoSalarial(opts) {
+    opts = opts || {};
+    var mn = Number(opts.mesNascimento);
+    if (!(mn >= 1 && mn <= 12 && mn % 1 === 0)) return { erro: "Escolha o mês do seu nascimento." };
+    var t = opts.meses == null ? "" : String(opts.meses).trim();
+    if (!/^\d+$/.test(t) || +t < 1 || +t > 12) return { erro: "Meses trabalhados em 2025: número inteiro de 1 a 12 (15 dias ou mais no mês contam como mês)." };
+    var meses = +t, media = num(opts.media);
+    if (!(media > 0)) return { erro: "Informe a remuneração média mensal de 2025." };
+    var motivos = [];
+    if (r2(media) > ABONO_2027.limite) motivos.push("a média de 2025 passou de R$ 2.874,00");
+    if (opts.empregadorPF) motivos.push("quem trabalha para empregador pessoa física, como a empregada doméstica, não tem direito ao abono");
+    if (opts.cadastro5 === false) motivos.push("o cadastro no PIS/Pasep tem menos de 5 anos");
+    if (opts.esocial === false) motivos.push("o empregador precisa ter informado seus dados no eSocial (peça a correção a ele)");
+    var valor = motivos.length ? 0 : r2(ABONO_2027.minimo / 12 * meses);
+    return { direito: !motivos.length, motivos: motivos, meses: meses, valorMes: r2(ABONO_2027.minimo / 12), valor: valor,
+      data: ABONO_2027.datas[mn - 1], fim: ABONO_2027.fim, limite: ABONO_2027.limite };
+  }
+
   return {
-    INSS_2026: INSS_2026, DIVISOR_PADRAO: DIVISOR_PADRAO, adicionalTransferencia: adicionalTransferencia, salarioPaternidade: salarioPaternidade, valeTransporte: valeTransporte, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
+    INSS_2026: INSS_2026, DIVISOR_PADRAO: DIVISOR_PADRAO, adicionalTransferencia: adicionalTransferencia, salarioPaternidade: salarioPaternidade, valeTransporte: valeTransporte, abonoSalarial: abonoSalarial, ABONO_2027: ABONO_2027, TETO_INSS: TETO_INSS, IRRF_2026: IRRF_2026,
     DEDUCAO_DEPENDENTE: DEDUCAO_DEPENDENTE, DESCONTO_SIMPLIFICADO: DESCONTO_SIMPLIFICADO,
     lerNumero: lerNumero, inss: inss, irrf: irrf, impostoTabela: impostoTabela, reducao: reducao,
     salarioLiquido: salarioLiquido, ganhoIsencao: ganhoIsencao, horasExtras: horasExtras,

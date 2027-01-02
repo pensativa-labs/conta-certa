@@ -394,6 +394,29 @@
       });
     },
 
+    abono: function () {
+      ligar(["nasc", "meses", "media", "empregador", "cadastro", "esocial"], function () {
+        var r = CalcCLT.abonoSalarial({ mesNascimento: $("nasc").value, meses: $("meses").value, media: lerNumero($("media").value),
+          empregadorPF: $("empregador").value === "pf", cadastro5: $("cadastro").value === "sim", esocial: $("esocial").value === "sim" });
+        if (r.erro) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">" + r.erro + "</td></tr>";
+          $("t-prov").textContent = "—"; $("t-desc").textContent = "—"; $("liquido").textContent = "—"; $("info").textContent = "";
+          return;
+        }
+        $("t-prov").textContent = r.direito ? r.data : "—";
+        $("t-desc").textContent = String(r.meses);
+        $("liquido").textContent = brl(r.valor);
+        if (!r.direito) {
+          $("verbas").innerHTML = "<tr><td colspan=\"2\">Sem direito ao abono de 2027: " + r.motivos.join("; ") + ".</td></tr>";
+          $("info").textContent = "";
+          return;
+        }
+        $("verbas").innerHTML = linha("Valor por mês trabalhado", "Salário mínimo de R$ 1.743 ÷ 12", r.valorMes, "prov") +
+          linha("Abono de 2027", r.meses + (r.meses === 1 ? " mês" : " meses") + " trabalhados em 2025", r.valor, "prov");
+        $("info").textContent = (r.meses === 1 ? "Com 1 mês, confira se você somou pelo menos 30 dias de trabalho em 2025. " : "") + "Pagamento em " + r.data + ". PIS: Caixa; Pasep: Banco do Brasil. Prazo para sacar: " + r.fim + ". Confirme na consulta a partir de 05/02/2027.";
+      });
+    },
+
     vt: function () {
       ligar(["bruto", "dias", "normais", "passagens", "tarifa", "outro"], function () {
         var r = CalcCLT.valeTransporte(lerNumero($("bruto").value), { dias: $("dias").value, diasNormais: $("normais").value,
